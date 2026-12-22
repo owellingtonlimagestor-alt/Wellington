@@ -1,4 +1,3 @@
-<script>
 // Tela: filtros de período, cartões, gráficos, tabelas, meditação e reunião.
 (function () {
   const COR = ['#38BDF8', '#22C55E', '#F59E0B', '#A78BFA', '#F43F5E', '#2DD4BF', '#F472B6', '#FB923C', '#A3E635', '#818CF8', '#FACC15', '#94A3B8', '#E879F9', '#4ADE80', '#60A5FA', '#FCA5A5'];
@@ -158,7 +157,6 @@
   });
   dash.draw('alertas', (el) => {
     const s = dash.data('orc');
-    if (dash.data('plano').status === 'error') { el.hidden = true; el.replaceChildren(); return; }
     if (s.status === 'error') { el.hidden = false; vazio(el, 'Não foi possível ler o plano orçamentário.'); return; }
     if (s.status !== 'ok') { el.hidden = true; el.replaceChildren(); return; }
     const all = (s.data || []).filter((r) => r.Tipo === 'Teto');
@@ -281,8 +279,13 @@
         if (c.cls) td.className = typeof c.cls === 'function' ? c.cls(v, r) : c.cls;
         tr.appendChild(td);
       });
+      if (opt && opt.acoes) {
+        const td = document.createElement('td'); td.className = 'fz-acoes'; td.setAttribute('data-label', '');
+        opt.acoes(r).forEach((a) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fz-acao' + (a.cls ? ' ' + a.cls : ''); b.textContent = a.txt; b.title = a.title || a.txt; b.addEventListener('click', (ev) => { ev.stopPropagation(); a.fn(r, b); }); td.appendChild(b); });
+        tr.appendChild(td);
+      }
       return tr;
-    }) : [(() => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols.length; td.className = 'fz-vazio'; td.textContent = (opt && opt.vazio) || 'Nada para mostrar.'; tr.appendChild(td); return tr; })()]));
+    }) : [(() => { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = cols.length + (opt && opt.acoes ? 1 : 0); td.className = 'fz-vazio'; td.textContent = (opt && opt.vazio) || 'Nada para mostrar.'; tr.appendChild(td); return tr; })()]));
   }
   const num = 'fz-num';
   const sit = (v) => 'fz-pill ' + (v === 'VENCIDA' ? 'fz-p-bad' : v === 'A vencer' ? 'fz-p-warn' : v === 'Paga' ? 'fz-p-ok' : 'fz-p-mut');
@@ -801,5 +804,5 @@
   };
   document.querySelectorAll('.fz-tab, [data-goto]').forEach((b) => b.addEventListener('click', () => abrir(b.getAttribute('data-page') || b.getAttribute('data-goto'))));
   if (params().aba) abrir(params().aba);
+  window.UIH = {tabela, brl, dt, dtc, sit, porVenc, porPrev, linha, vazio, mk, num, abrir};
 })();
-</script>

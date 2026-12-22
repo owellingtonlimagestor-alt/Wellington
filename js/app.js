@@ -1,0 +1,361 @@
+// Lançamentos (formulários), ações nas tabelas e início do app.
+(function () {
+  const H = window.UIH;
+  const {brl, dt, dtc, mk, num, sit, porVenc, porPrev, linha} = H;
+  const $ = (s) => document.querySelector(s);
+  const pad = (n) => String(n).padStart(2, '0');
+  const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const paraPlanilha = (iso) => (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '');
+  const texto = (v) => { const s = String(v == null ? '' : v).trim(); return /^[=+\-@]/.test(s) ? "'" + s : s; };
+  const valor = (v) => {
+    let s = String(v == null ? '' : v).replace(/R\$|\s/g, '');
+    if (s === '') return null;
+    if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+    else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+    const x = Number(s);
+    return Number.isFinite(x) ? Math.round(x * 100) / 100 : NaN;
+  };
+  const rows = (id) => { const s = dash.data(id); return s.status === 'ok' ? s.data || [] : []; };
+  const unicos = (id, campo) => [...new Set(rows(id).map((r) => r[campo]).filter((v) => typeof v === 'string' && v))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const proxId = (id, pre) => {
+    const max = rows(id).reduce((m, r) => { const x = String(r.ID || '').match(/(\d+)$/); return x ? Math.max(m, Number(x[1])) : m; }, 0);
+    return pre + String(max + 1).padStart(3, '0');
+  };
+
+  const CATS = ['Alimentação', 'Moradia', 'Contas da casa', 'Transporte', 'Saúde', 'Educação', 'Higiene e beleza', 'Vestuário', 'Lazer', 'Assinaturas', 'Dívidas e parcelas', 'Impostos e taxas', 'Dízimo e ofertas', 'Presentes e doações', 'Outros'];
+  const SUBS = {
+    'Alimentação': ['Supermercado', 'Feira', 'Padaria', 'Açougue', 'Lanches', 'Refeição fora', 'Delivery', 'Água e gás'],
+    'Transporte': ['Ônibus', 'Aplicativo', 'Combustível', 'Manutenção', 'Estacionamento', 'Van escolar'],
+    'Moradia': ['Aluguel', 'Condomínio', 'Financiamento', 'Manutenção da casa'],
+    'Contas da casa': ['Energia', 'Água', 'Internet', 'Celular', 'Gás'],
+    'Saúde': ['Farmácia', 'Consulta', 'Exames', 'Plano de saúde'],
+    'Educação': ['Escola', 'Faculdade', 'Curso', 'Material escolar'],
+    'Dízimo e ofertas': ['Dízimo', 'Oferta'],
+  };
+  const TIPO = {'Alimentação': 'Essencial', 'Moradia': 'Essencial', 'Contas da casa': 'Essencial', 'Transporte': 'Essencial', 'Saúde': 'Essencial', 'Educação': 'Essencial',
+    'Higiene e beleza': 'Necessária', 'Dívidas e parcelas': 'Necessária', 'Impostos e taxas': 'Necessária', 'Dízimo e ofertas': 'Dízimo e ofertas'};
+  const FORMAS = ['Pix', 'Cartão de débito', 'Cartão de crédito', 'Dinheiro', 'Boleto', 'Vale-alimentação'];
+  const CATS_COMPRA = ['Hortifruti', 'Alimentos básicos', 'Laticínios', 'Carnes e proteínas', 'Bebidas', 'Lanches e guloseimas', 'Higiene pessoal', 'Produtos de limpeza', 'Saúde', 'Material escolar', 'Outros'];
+
+  // ---------- Formulários ----------
+  const FORMS = {
+    gasto: {tit: 'Novo gasto', ico: '💸', campos: [
+      {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
+      {k: 'desc', rot: 'O que foi', tipo: 'texto', obrig: true, ph: 'Ex.: compras do mês'},
+      {k: 'data', rot: 'Data', tipo: 'data', padrao: hoje},
+      {k: 'cat', rot: 'Categoria', tipo: 'sel', ops: () => CATS, obrig: true},
+      {k: 'sub', rot: 'Detalhe (opcional)', tipo: 'texto', lista: (v) => SUBS[v.cat] || unicos('despesas', 'Subcategoria')},
+      {k: 'quem', rot: 'Quem pagou', tipo: 'texto', lista: () => unicos('despesas', 'Quem pagou')},
+      {k: 'forma', rot: 'Como pagou', tipo: 'sel', ops: () => FORMAS},
+    ], salvar: (v) => G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: v.cat, Subcategoria: texto(v.sub), 'Descrição': texto(v.desc), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[v.cat] || 'Discricionária'})},
+    receita: {tit: 'Dinheiro que entrou', ico: '💰', campos: [
+      {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
+      {k: 'origem', rot: 'De onde veio', tipo: 'texto', obrig: true, ph: 'Ex.: salário da empresa X', lista: () => unicos('receitas', 'Origem')},
+      {k: 'data', rot: 'Data', tipo: 'data', padrao: hoje},
+      {k: 'tipo', rot: 'Tipo', tipo: 'sel', ops: () => ['Salário', 'Renda extra', '13º / Férias', 'Benefício', 'Outros']},
+      {k: 'titular', rot: 'De quem', tipo: 'texto', lista: () => unicos('receitas', 'Titular')},
+      {k: 'conta', rot: 'Caiu em qual conta', tipo: 'texto', lista: () => unicos('saldos', 'Conta')},
+    ], salvar: (v) => G.acrescentar('receitas', {ID: proxId('receitas', 'R'), 'Data do recebimento': paraPlanilha(v.data), Titular: texto(v.titular), Origem: texto(v.origem), Tipo: v.tipo, 'Valor líquido recebido': v.valor, 'Conta de destino': texto(v.conta), 'Situação': 'Recebido'})},
+    pagar: {tit: 'Conta a pagar', ico: '📅', campos: [
+      {k: 'credor', rot: 'Para quem', tipo: 'texto', obrig: true, ph: 'Ex.: energia, aluguel, loja', lista: () => unicos('pagar', 'Credor')},
+      {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
+      {k: 'venc', rot: 'Vencimento', tipo: 'data', obrig: true},
+      {k: 'cat', rot: 'Categoria', tipo: 'sel', ops: () => CATS},
+      {k: 'desc', rot: 'Descrição (opcional)', tipo: 'texto'},
+      {k: 'vezes', rot: 'Repetir por quantos meses', tipo: 'num', padrao: () => '1', dica: 'Para parcelas ou contas mensais. 1 = só esta.'},
+    ], salvar: async (v) => {
+      const vezes = Math.max(1, Math.min(36, Number(v.vezes) || 1));
+      let base = proxId('pagar', 'P');
+      let nBase = Number(base.slice(1));
+      for (let i = 0; i < vezes; i++) {
+        const d = new Date(v.venc + 'T12:00:00'); const dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + i); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+        const iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        await G.acrescentar('pagar', {ID: 'P' + String(nBase + i).padStart(3, '0'), Vencimento: paraPlanilha(iso), Credor: texto(v.credor), 'Descrição': texto((v.desc || '') + (vezes > 1 ? (v.desc ? ' · ' : '') + (i + 1) + '/' + vezes : '')), Categoria: v.cat, Valor: v.valor, 'Status do pagamento': 'Em aberto'});
+      }
+    }},
+    receber: {tit: 'Dinheiro a receber', ico: '📥', campos: [
+      {k: 'origem', rot: 'De quem / de onde', tipo: 'texto', obrig: true},
+      {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
+      {k: 'data', rot: 'Quando deve entrar', tipo: 'data'},
+      {k: 'titular', rot: 'Para quem', tipo: 'texto', lista: () => unicos('receitas', 'Titular')},
+    ], salvar: (v) => G.acrescentar('receber', {ID: proxId('receber', 'CR'), 'Data prevista': paraPlanilha(v.data), Origem: texto(v.origem), Titular: texto(v.titular), 'Valor previsto': v.valor, 'Situação': 'Previsto'})},
+    saldo: {tit: 'Saldo de uma conta', ico: '🏦', campos: [
+      {k: 'conta', rot: 'Conta', tipo: 'texto', obrig: true, ph: 'Ex.: Nubank, Caixa, Vale-alimentação', lista: () => unicos('saldos', 'Conta')},
+      {k: 'saldo', rot: 'Saldo de hoje (R$)', tipo: 'valor', obrig: true},
+      {k: 'titular', rot: 'De quem', tipo: 'texto', lista: () => unicos('saldos', 'Titular')},
+    ], salvar: (v) => {
+      const ex = rows('saldos').find((r) => String(r.Conta || '').toLowerCase() === v.conta.trim().toLowerCase());
+      const obj = {Conta: texto(v.conta), Saldo: v.saldo, 'Data do saldo': paraPlanilha(hoje())};
+      if (v.titular) obj.Titular = texto(v.titular);
+      if (ex) delete obj['Conta'];
+      return ex ? G.alterar('saldos', ex._linha, obj) : G.acrescentar('saldos', obj);
+    }},
+    cartao: {tit: 'Cartão de crédito', ico: '💳', campos: [
+      {k: 'cartao', rot: 'Cartão', tipo: 'texto', obrig: true, lista: () => unicos('cartoes', 'Cartão')},
+      {k: 'lim', rot: 'Limite total (R$)', tipo: 'valor'},
+      {k: 'disp', rot: 'Limite disponível hoje (R$)', tipo: 'valor'},
+      {k: 'fat', rot: 'Fatura atual (R$)', tipo: 'valor'},
+      {k: 'dia', rot: 'Dia do vencimento', tipo: 'num'},
+    ], salvar: (v) => {
+      const ex = rows('cartoes').find((r) => String(r['Cartão'] || '').toLowerCase() === v.cartao.trim().toLowerCase());
+      const obj = {'Cartão': texto(v.cartao), Data: paraPlanilha(hoje())};
+      if (v.lim != null) obj['Limite total'] = v.lim;
+      if (v.disp != null) obj['Limite disponível'] = v.disp;
+      if (v.fat != null) obj['Fatura atual (próximo vencimento)'] = v.fat;
+      if (v.dia) obj['Dia de vencimento'] = Number(v.dia);
+      if (ex) delete obj['Cartão'];
+      return ex ? G.alterar('cartoes', ex._linha, obj) : G.acrescentar('cartoes', obj);
+    }},
+    compra: {tit: 'Item de compra (mercado)', ico: '🛒', campos: [
+      {k: 'prod', rot: 'Produto', tipo: 'texto', obrig: true, ph: 'Ex.: arroz', lista: () => unicos('alimentacao', 'Produto padronizado')},
+      {k: 'total', rot: 'Preço pago (R$)', tipo: 'valor', obrig: true},
+      {k: 'qtd', rot: 'Quantidade', tipo: 'texto', ph: 'Ex.: 5'},
+      {k: 'un', rot: 'Unidade', tipo: 'sel', ops: () => ['kg', 'L', 'un']},
+      {k: 'loja', rot: 'Onde comprou', tipo: 'texto', lista: () => unicos('alimentacao', 'Estabelecimento')},
+      {k: 'marca', rot: 'Marca (opcional)', tipo: 'texto'},
+      {k: 'cat', rot: 'Grupo', tipo: 'sel', ops: () => CATS_COMPRA},
+      {k: 'data', rot: 'Data', tipo: 'data', padrao: hoje},
+    ], salvar: (v) => {
+      const q = valor(v.qtd);
+      return G.acrescentar('alimentacao', {Data: paraPlanilha(v.data), Estabelecimento: texto(v.loja), 'Produto padronizado': texto(v.prod), Marca: texto(v.marca), Categoria: v.cat, 'Quantidade comprada': q || '', 'Unidade de medida': v.un, 'Preço total': v.total, 'Preço por kg / L / un': q > 0 ? Math.round(v.total / q * 100) / 100 : ''});
+    }},
+    meta: {tit: 'Meta', ico: '🎯', campos: [
+      {k: 'meta', rot: 'Meta', tipo: 'texto', obrig: true, ph: 'Ex.: Reserva de emergência', lista: () => unicos('metas', 'Meta')},
+      {k: 'alvo', rot: 'Quanto quer juntar (R$)', tipo: 'valor'},
+      {k: 'acc', rot: 'Quanto já tem (R$)', tipo: 'valor'},
+      {k: 'prazo', rot: 'Até quando (mês/ano)', tipo: 'texto', ph: 'Ex.: 12/2027'},
+      {k: 'onde', rot: 'Onde está guardado', tipo: 'texto'},
+    ], salvar: (v) => {
+      const ex = rows('metas').find((r) => String(r.Meta || '').toLowerCase() === v.meta.trim().toLowerCase());
+      const obj = {Meta: texto(v.meta)};
+      if (v.alvo != null) obj['Valor alvo'] = v.alvo;
+      if (v.acc != null) obj['Valor acumulado'] = v.acc;
+      if (v.prazo) obj['Prazo desejado'] = "'" + v.prazo.trim();
+      if (v.onde) obj['Onde está guardado'] = texto(v.onde);
+      if (ex) delete obj['Meta'];
+      return ex ? G.alterar('metas', ex._linha, obj) : G.acrescentar('metas', obj);
+    }},
+    divida: {tit: 'Dívida ou parcelamento', ico: '📉', campos: [
+      {k: 'credor', rot: 'Credor', tipo: 'texto', obrig: true, lista: () => unicos('dividas', 'Credor')},
+      {k: 'saldo', rot: 'Quanto falta pagar (R$)', tipo: 'valor'},
+      {k: 'parc', rot: 'Valor da parcela (R$)', tipo: 'valor'},
+      {k: 'rest', rot: 'Parcelas restantes', tipo: 'num'},
+      {k: 'titular', rot: 'No nome de quem', tipo: 'texto'},
+      {k: 'estr', rot: 'Plano / situação', tipo: 'texto', ph: 'Ex.: quitar com o 13º'},
+    ], salvar: (v) => {
+      const ex = rows('dividas').find((r) => String(r.Credor || '').toLowerCase() === v.credor.trim().toLowerCase());
+      const obj = {Credor: texto(v.credor)};
+      if (v.saldo != null) obj['Saldo devedor'] = v.saldo;
+      if (v.parc != null) obj['Valor da parcela'] = v.parc;
+      if (v.rest) obj['Parcelas restantes'] = Number(v.rest);
+      if (v.titular) obj.Titular = texto(v.titular);
+      if (v.estr) obj['Estratégia de quitação'] = texto(v.estr);
+      if (ex) delete obj['Credor'];
+      return ex ? G.alterar('dividas', ex._linha, obj) : G.acrescentar('dividas', obj);
+    }},
+    fixa: {tit: 'Conta fixa do mês', ico: '🔁', campos: [
+      {k: 'conta', rot: 'Conta', tipo: 'texto', obrig: true, ph: 'Ex.: Internet', lista: () => unicos('fixas', 'Conta')},
+      {k: 'valor', rot: 'Valor médio (R$)', tipo: 'valor'},
+      {k: 'dia', rot: 'Dia do vencimento', tipo: 'num'},
+      {k: 'cat', rot: 'Categoria', tipo: 'sel', ops: () => CATS},
+    ], salvar: (v) => {
+      const ex = rows('fixas').find((r) => String(r.Conta || '').toLowerCase() === v.conta.trim().toLowerCase());
+      const obj = {Conta: texto(v.conta), Categoria: v.cat, 'Situação': 'Ativa'};
+      if (v.valor != null) obj.Valor = v.valor;
+      if (v.dia) obj['Dia de vencimento'] = Number(v.dia);
+      if (ex) delete obj['Conta'];
+      return ex ? G.alterar('fixas', ex._linha, obj) : G.acrescentar('fixas', obj);
+    }},
+    pauta: {tit: 'Assunto para a reunião', ico: '🗣️', campos: [
+      {k: 'assunto', rot: 'Assunto', tipo: 'texto', obrig: true},
+      {k: 'detalhe', rot: 'Detalhe', tipo: 'texto'},
+    ], salvar: (v) => G.acrescentar('reuniao', {Assunto: texto(v.assunto), Detalhe: texto(v.detalhe), 'Situação': 'A conversar'})},
+    pend: {tit: 'Pendência', ico: '📌', campos: [
+      {k: 'pend', rot: 'O que falta', tipo: 'texto', obrig: true},
+      {k: 'resolve', rot: 'O que resolve', tipo: 'texto'},
+    ], salvar: (v) => G.acrescentar('pendencias', {'Pendência': texto(v.pend), 'O que resolve': texto(v.resolve), 'Situação': 'Aberta'})},
+  };
+  const MENU = ['gasto', 'receita', 'pagar', 'receber', 'saldo', 'cartao', 'compra', 'meta', 'divida', 'fixa', 'pauta', 'pend'];
+
+  // ---------- Janela (modal) ----------
+  const modal = $('#fz-modal'); const caixa = $('#fz-modal-c');
+  const fechar = () => { modal.hidden = true; caixa.replaceChildren(); document.body.classList.remove('fz-trava'); };
+  const abrirModal = (titulo, conteudo) => {
+    const top = mk('div', 'fz-m-top'); const x = mk('button', 'fz-m-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar'); x.onclick = fechar;
+    top.append(mk('h2', null, titulo), x);
+    caixa.replaceChildren(top, ...conteudo);
+    modal.hidden = false; document.body.classList.add('fz-trava');
+    const f = caixa.querySelector('input, select'); if (f && window.innerWidth > 720) f.focus();
+  };
+  modal.addEventListener('click', (e) => { if (e.target === modal) fechar(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !modal.hidden) fechar(); });
+
+  let toastT;
+  const aviso = (txt, ruim) => { const t = $('#fz-toast'); t.textContent = txt; t.className = 'fz-toast' + (ruim ? ' fz-toast-bad' : ''); t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, ruim ? 6000 : 2500); };
+
+  const menu = () => {
+    const g = mk('div', 'fz-m-grid');
+    MENU.forEach((k) => { const b = mk('button', 'fz-m-op'); b.type = 'button'; b.append(mk('span', 'fz-m-ico', FORMS[k].ico), mk('span', null, FORMS[k].tit)); b.onclick = () => formulario(k); g.appendChild(b); });
+    abrirModal('O que você quer lançar?', [g]);
+  };
+
+  function formulario(k, pre) {
+    const F = FORMS[k]; const form = mk('form', 'fz-form'); form.noValidate = true;
+    const ent = {};
+    const valores = () => { const v = {}; F.campos.forEach((c) => { v[c.k] = ent[c.k].value; }); return v; };
+    F.campos.forEach((c) => {
+      const lab = mk('label', 'fz-f');
+      lab.appendChild(mk('span', 'fz-f-l', c.rot + (c.obrig ? ' *' : '')));
+      let inp;
+      if (c.tipo === 'sel') { inp = mk('select', 'fz-in'); c.ops().forEach((o) => { const op = mk('option', null, o); op.value = o; inp.appendChild(op); }); }
+      else {
+        inp = mk('input', 'fz-in');
+        inp.type = c.tipo === 'data' ? 'date' : 'text';
+        if (c.tipo === 'valor') { inp.inputMode = 'decimal'; inp.placeholder = '0,00'; }
+        if (c.tipo === 'num') inp.inputMode = 'numeric';
+        if (c.ph) inp.placeholder = c.ph;
+        if (c.lista) { const dl = mk('datalist'); dl.id = 'dl-' + k + '-' + c.k; inp.setAttribute('list', dl.id); lab.appendChild(dl); inp.addEventListener('focus', () => { dl.replaceChildren(...c.lista(valores()).map((o) => { const op = mk('option'); op.value = o; return op; })); }); }
+      }
+      inp.name = c.k;
+      const pv = pre && pre[c.k] != null ? pre[c.k] : (c.padrao ? c.padrao() : '');
+      if (pv !== '') inp.value = pv;
+      ent[c.k] = inp; lab.appendChild(inp);
+      if (c.dica) lab.appendChild(mk('span', 'fz-f-d', c.dica));
+      form.appendChild(lab);
+    });
+    const err = mk('div', 'fz-f-err'); err.hidden = true;
+    const bt = mk('button', 'fz-btn', 'Salvar'); bt.type = 'submit';
+    form.append(err, bt);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = valores(); const prob = [];
+      F.campos.forEach((c) => {
+        if (c.tipo === 'valor') { const x = valor(v[c.k]); if (Number.isNaN(x)) prob.push(c.rot + ': valor inválido'); v[c.k] = x; }
+        if (c.obrig && (v[c.k] == null || v[c.k] === '')) prob.push(c.rot + ' é obrigatório');
+      });
+      if (prob.length) { err.textContent = prob.join(' · '); err.hidden = false; return; }
+      bt.disabled = true; bt.textContent = 'Salvando…';
+      try { await F.salvar(v); fechar(); aviso('✓ Salvo na sua planilha'); await recarregar(); }
+      catch (ex) { bt.disabled = false; bt.textContent = 'Salvar'; err.textContent = 'Não salvou: ' + ex.message; err.hidden = false; if (ex.sessao) telaLogin(); }
+    });
+    abrirModal(F.ico + ' ' + F.tit, [form]);
+  }
+
+  function confirmar(titulo, txt, rot, fn) {
+    const p = mk('p', 'fz-hint', txt);
+    const b = mk('button', 'fz-btn fz-btn-bad', rot); b.type = 'button';
+    const c = mk('button', 'fz-btn fz-btn-sec', 'Cancelar'); c.type = 'button'; c.onclick = fechar;
+    b.onclick = async () => { b.disabled = true; b.textContent = 'Aguarde…'; try { await fn(); fechar(); aviso('✓ Feito'); await recarregar(); } catch (e) { fechar(); aviso('Não deu certo: ' + e.message, true); } };
+    const r = mk('div', 'fz-m-acts'); r.append(c, b);
+    abrirModal(titulo, [p, r]);
+  }
+
+  // Ação "Paguei": marca a conta como paga e lança o gasto.
+  FORMS.paguei = {tit: 'Registrar pagamento', ico: '✅', campos: [
+    {k: 'valor', rot: 'Valor pago (R$)', tipo: 'valor', obrig: true},
+    {k: 'data', rot: 'Data do pagamento', tipo: 'data', padrao: hoje},
+    {k: 'forma', rot: 'Como pagou', tipo: 'sel', ops: () => FORMAS},
+    {k: 'quem', rot: 'Quem pagou', tipo: 'texto', lista: () => unicos('despesas', 'Quem pagou')},
+  ], salvar: async (v) => {
+    const r = FORMS.paguei.alvo;
+    await G.alterar('pagar', r._linha, {'Status do pagamento': 'Pago', 'Data do pagamento': paraPlanilha(v.data)});
+    await G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: r.Categoria || 'Outros', 'Descrição': texto(r.Credor + (r['Descrição'] ? ' · ' + r['Descrição'] : '')), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[r.Categoria] || 'Discricionária', 'Observação': 'Conta ' + (r.ID || '')});
+  }};
+  FORMS.recebi = {tit: 'Registrar recebimento', ico: '✅', campos: [
+    {k: 'valor', rot: 'Valor recebido (R$)', tipo: 'valor', obrig: true},
+    {k: 'data', rot: 'Data', tipo: 'data', padrao: hoje},
+    {k: 'conta', rot: 'Caiu em qual conta', tipo: 'texto', lista: () => unicos('saldos', 'Conta')},
+  ], salvar: async (v) => {
+    const r = FORMS.recebi.alvo;
+    await G.alterar('receber', r._linha, {'Situação': 'Recebido'});
+    await G.acrescentar('receitas', {ID: proxId('receitas', 'R'), 'Data do recebimento': paraPlanilha(v.data), Titular: texto(r.Titular), Origem: texto(r.Origem), Tipo: 'Outros', 'Valor líquido recebido': v.valor, 'Conta de destino': texto(v.conta), 'Situação': 'Recebido'});
+  }};
+  const apagarAcao = (id, desc) => ({txt: '🗑', title: 'Apagar', cls: 'fz-acao-del', fn: (r) => confirmar('Apagar lançamento?', 'Apagar "' + desc(r) + '" da planilha? Isso não pode ser desfeito.', 'Apagar', () => G.apagar(id, r._linha))});
+
+  // ---------- Tabelas com ações ----------
+  dash.draw('t_pagar', (el) => H.tabela(el, 'pagar', (r) => r.Credor && r['Status do pagamento'] !== 'Pago', [
+    {k: 'Credor'}, {k: 'Vencimento', f: (v) => dt(v) || 'sem data'}, {k: 'Descrição', cls: 'fz-desc fz-mut'}, {k: 'Valor', f: brl, cls: num}, {k: 'Situação', cls: sit},
+  ], {ordem: porVenc, vazio: 'Nenhuma conta em aberto.', acoes: (r) => [
+    {txt: 'Paguei', cls: 'fz-acao-ok', fn: () => { FORMS.paguei.alvo = r; formulario('paguei', {valor: typeof r.Valor === 'number' ? r.Valor.toFixed(2).replace('.', ',') : ''}); }},
+    apagarAcao('pagar', (x) => x.Credor + ' ' + brl(x.Valor)),
+  ]}));
+  dash.draw('t_receber', (el) => H.tabela(el, 'receber', (r) => r.Origem && r['Situação'] !== 'Recebido', [
+    {k: 'Origem'}, {k: 'Data prevista', f: (v) => dt(v) || 'sem data'}, {k: 'Titular'}, {k: 'Valor previsto', f: brl, cls: num},
+  ], {ordem: porPrev, vazio: 'Nada a receber no momento.', acoes: (r) => [
+    {txt: 'Recebi', cls: 'fz-acao-ok', fn: () => { FORMS.recebi.alvo = r; formulario('recebi', {valor: typeof r['Valor previsto'] === 'number' ? r['Valor previsto'].toFixed(2).replace('.', ',') : ''}); }},
+    apagarAcao('receber', (x) => x.Origem + ' ' + brl(x['Valor previsto'])),
+  ]}));
+  dash.draw('t_ult', (el) => {
+    const p = linha('periodo');
+    H.tabela(el, 'despesas', (r) => p && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= p.inicio && r['Data para análise'] <= p.fim, [
+      {k: 'Descrição', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Quem pagou', cls: 'fz-mut'}, {k: 'Valor', f: brl, cls: 'fz-num fz-neg-t'},
+    ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])) || b._linha - a._linha, max: 30, vazio: 'Nenhum gasto no período. Toque em + para lançar.', acoes: () => [apagarAcao('despesas', (x) => x['Descrição'] + ' ' + brl(x.Valor))]});
+  });
+  dash.draw('t_recebidas', (el) => {
+    const p = linha('periodo');
+    H.tabela(el, 'receitas', (r) => r['Situação'] === 'Recebido' && p && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= p.inicio && r['Data para análise'] <= p.fim, [
+      {k: 'Origem', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc}, {k: 'Titular', cls: 'fz-mut'}, {k: 'Conta de destino', cls: 'fz-mut'}, {k: 'Valor líquido recebido', f: brl, cls: 'fz-num fz-pos-t'},
+    ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])), vazio: 'Nada recebido neste período.', acoes: () => [apagarAcao('receitas', (x) => x.Origem + ' ' + brl(x['Valor líquido recebido']))]});
+  });
+  dash.draw('t_fixas', (el) => H.tabela(el, 'fixas', (r) => r.Conta, [
+    {k: 'Conta'}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Dia de vencimento', f: (v) => (v ? 'dia ' + v : ''), cls: num}, {k: 'Valor', f: brl, cls: num},
+  ], {vazio: 'Nenhuma conta fixa cadastrada.', acoes: () => [apagarAcao('fixas', (x) => x.Conta)]}));
+  dash.draw('t_dividas', (el) => H.tabela(el, 'dividas', (r) => r.Credor, [
+    {k: 'Credor', cls: 'fz-desc'}, {k: 'Titular'}, {k: 'Saldo devedor', f: (v) => (v == null ? 'a levantar' : brl(v)), cls: num},
+    {k: 'Valor da parcela', f: (v) => (v == null ? '' : brl(v)), cls: num}, {k: 'Parcelas restantes', cls: num},
+    {k: 'Estratégia de quitação', f: (v) => v || '', cls: (v) => (v && /Quitada/i.test(v) ? 'fz-pill fz-p-ok' : 'fz-mut')},
+  ], {vazio: 'Nenhuma dívida cadastrada.', acoes: () => [apagarAcao('dividas', (x) => x.Credor)]}));
+  dash.draw('t_pend', (el) => H.tabela(el, 'pendencias', (r) => r['Pendência'] && r['Situação'] === 'Aberta', [
+    {k: 'Pendência', cls: 'fz-desc'}, {k: 'O que resolve', cls: 'fz-mut'},
+  ], {vazio: 'Nenhuma pendência aberta.', acoes: (r) => [{txt: '✓', title: 'Resolvida', cls: 'fz-acao-ok', fn: () => G.alterar('pendencias', r._linha, {'Situação': 'Resolvida'}).then(recarregar)}]}));
+  dash.draw('t_pauta', (el) => H.tabela(el, 'reuniao', (x) => x.Assunto && x['Situação'] !== 'Conversado', [
+    {k: 'Assunto', cls: 'fz-desc'}, {k: 'Detalhe', cls: 'fz-mut'},
+  ], {vazio: 'Pauta vazia. Tudo conversado!', acoes: (r) => [{txt: '✓', title: 'Conversado', cls: 'fz-acao-ok', fn: () => G.alterar('reuniao', r._linha, {'Situação': 'Conversado'}).then(recarregar)}]}));
+
+  // Boas-vindas quando a planilha ainda está vazia.
+  dash.draw('boas_vindas', (el) => {
+    const vazia = !rows('despesas').length && !rows('receitas').length && !rows('saldos').length && !rows('pagar').length;
+    el.hidden = !vazia;
+    if (!vazia) return;
+    const passos = [['saldo', '1. Cadastre o saldo de cada conta', 'Banco, carteira digital, vale-alimentação.'], ['pagar', '2. Lance as contas do mês', 'Aluguel, energia, internet, parcelas.'], ['receita', '3. Lance o que entrou', 'Salário, renda extra.'], ['gasto', '4. A cada gasto, lance aqui', 'Leva 10 segundos.']];
+    const g = mk('div', 'fz-bv-l');
+    passos.forEach(([k, t, s]) => { const b = mk('button', 'fz-bv-i'); b.type = 'button'; b.append(mk('b', null, t), mk('span', null, s)); b.onclick = () => formulario(k); g.appendChild(b); });
+    el.replaceChildren(mk('h2', null, 'Bem-vindo! Sua planilha já foi criada.'), mk('p', 'fz-hint', 'Tudo o que você lançar aqui vai direto para a planilha no seu Google Drive. Comece por estes passos:'), g);
+  });
+
+  // ---------- Início do app ----------
+  const telas = {login: $('#fz-login'), app: $('#topo'), carregando: $('#fz-carregando')};
+  const mostrar = (q) => Object.keys(telas).forEach((k) => { telas[k].hidden = k !== q; });
+  const msgCarr = (t) => { $('#fz-carr-t').textContent = t; mostrar('carregando'); };
+
+  async function recarregar() {
+    try { dash.carregar(await G.lerTudo()); }
+    catch (e) { if (e.sessao) telaLogin(); else aviso('Não foi possível ler a planilha: ' + e.message, true); }
+  }
+  function telaLogin(msg) {
+    mostrar('login');
+    const e = $('#fz-login-err'); e.textContent = msg || ''; e.hidden = !msg;
+  }
+  async function iniciar() {
+    if (!G.configurado()) { telaLogin('Este app ainda não foi configurado: falta o "Client ID" do Google no arquivo config.js (veja o README).'); $('#fz-entrar').disabled = true; return; }
+    if (!G.logado()) { telaLogin(); return; }
+    try {
+      msgCarr('Preparando sua planilha… Na primeira vez ela é criada no seu Google Drive.');
+      const p = await G.abrirPlanilha();
+      document.querySelectorAll('.fz-planilha').forEach((a) => { a.textContent = p.nome + ' ↗'; a.href = p.url; });
+      msgCarr('Lendo seus lançamentos…');
+      dash.carregar(await G.lerTudo());
+      mostrar('app');
+    } catch (e) {
+      if (e.sessao) telaLogin(); else telaLogin('Algo deu errado: ' + e.message);
+    }
+  }
+  $('#fz-entrar').addEventListener('click', async () => {
+    try { await G.entrar(); iniciar(); } catch (e) { telaLogin(e.message); }
+  });
+  $('#fz-sair').addEventListener('click', () => { G.sair(); telaLogin(); });
+  $('#fz-atualizar').addEventListener('click', async (e) => { e.target.disabled = true; await recarregar(); e.target.disabled = false; aviso('✓ Atualizado'); });
+  $('#fz-mais').addEventListener('click', menu);
+  window.addEventListener('load', iniciar);
+  window.FZ = {formulario, menu, recarregar};
+})();
