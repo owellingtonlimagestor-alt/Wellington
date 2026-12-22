@@ -107,13 +107,13 @@ window.G = (function () {
 
   async function criarPlanilha() {
     const r = await api(SHEETS, {method: 'POST', body: JSON.stringify({
-      properties: {title: cfg().nomePlanilha || 'Finanças da Família', locale: 'pt_BR', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'},
+      properties: {title: cfg().nomePlanilha || 'Mordomo Fiel', locale: 'pt_BR', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo'},
       sheets: ABAS.map(abaNova),
     })});
     const reqs = [];
     r.sheets.forEach((s) => { const a = ABAS.find((x) => x.aba === s.properties.title); if (a) reqs.push(...formatos(a, s.properties.sheetId)); });
     if (reqs.length) await api(SHEETS + '/' + r.spreadsheetId + ':batchUpdate', {method: 'POST', body: JSON.stringify({requests: reqs})});
-    await api(DRIVE + '/' + r.spreadsheetId, {method: 'PATCH', body: JSON.stringify({appProperties: {painelFamilia: '1'}, description: 'Planilha criada pelo app Finanças da Família. Pode abrir e editar à vontade; mantenha os nomes das abas e das colunas.'})});
+    await api(DRIVE + '/' + r.spreadsheetId, {method: 'PATCH', body: JSON.stringify({appProperties: {painelFamilia: '1'}, description: 'Planilha criada pelo app Mordomo Fiel. Pode abrir e editar à vontade; mantenha os nomes das abas e das colunas.'})});
     return r.spreadsheetId;
   }
 

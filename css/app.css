@@ -269,3 +269,9 @@ body.fz-trava { overflow: hidden; }
   .fz-toast { bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
 #topo[hidden] ~ .fz-fab { display: none; }
+
+.fz-logo-img { border-radius: 22px; box-shadow: 0 12px 32px rgba(245,185,46,.18); }
+.fz-slogan { color: #F5B92E !important; font-weight: 600; margin-top: -2px; }
+.fz-tela h1 span, .fz-title span { color: #F5B92E; }
+.fz-title { display: flex; align-items: center; gap: 10px; }
+.fz-title-ico { border-radius: 8px; }

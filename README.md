@@ -1,11 +1,11 @@
-# Finanças da Família
+# Mordomo Fiel — Finanças da Família
 
 App de finanças para famílias, em modo escuro, que funciona no navegador e no celular.
 
 **Como funciona para quem usa:**
 
 1. Abre o link do app e toca em **Entrar com Google**.
-2. Na primeira vez, o app cria sozinho uma planilha **"Finanças da Família"** no Google Drive da pessoa, com todas as abas prontas.
+2. Na primeira vez, o app cria sozinho uma planilha **"Mordomo Fiel — Finanças da Família"** no Google Drive da pessoa, com todas as abas prontas.
 3. A pessoa lança tudo pelo app (botão **+**): gastos, dinheiro que entrou, contas a pagar, a receber, saldo das contas, cartões, compras do mercado, metas, dívidas, contas fixas, pauta da reunião e pendências.
 4. Cada lançamento vai direto para a planilha dela. O painel mostra os números na hora.
 
@@ -48,7 +48,7 @@ No repositório: **Settings > Pages > Build and deployment**:
 - Branch: **main** e pasta **/ (root)** > **Save**
 
 Em 1 ou 2 minutos o app fica no ar em:
-**https://owellingtonlimagestor-alt.github.io/wellington/**
+**https://owellingtonlimagestor-alt.github.io/mordomo-fiel/**
 
 ### 3. Compartilhar
 
