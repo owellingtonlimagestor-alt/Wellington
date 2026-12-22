@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<style>
+.fz { --bg:#0B1220; --card:#121A2B; --card2:#172238; --line:#22304A; --tx:#E2E8F0; --mut:#8A9BB5; --ok:#22C55E; --bad:#F43F5E; --warn:#F59E0B; --blue:#38BDF8; --purple:#A78BFA; --px: clamp(12px, 3vw, 28px);
+  background: var(--bg); color: var(--tx); font-family: system-ui, sans-serif; padding: 16px var(--px) 32px; min-height: 100%; display: flex; flex-direction: column; }
+.fz * { box-sizing: border-box; }
+.fz-head { order: 0; display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.fz-title { font-size: clamp(20px, 3vw, 28px); font-weight: 600; margin: 0; letter-spacing: -0.01em; }
+.fz-title span { color: var(--blue); }
+.fz-lead { color: var(--mut); margin: 2px 0 0; font-size: 13px; }
+
+/* Abas */
+.fz-tabs { order: 1; position: sticky; top: 0; z-index: 8; display:flex; gap:4px; background: rgba(11,18,32,.96); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; padding: 4px; margin-bottom: 12px; }
+.fz-tab { flex: 1 1 0; display:flex; align-items:center; justify-content:center; gap:8px; background: none; border: 0; color: var(--mut); font-family: inherit; font-size: 14px; font-weight: 600; padding: 10px 6px; border-radius: 10px; min-height: 46px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.fz-tab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.fz-tab:hover { color: var(--tx); }
+.fz-tab.fz-on { color: var(--blue); background: rgba(56,189,248,.13); }
+.fz-bar-per { order: 2; }
+.fz-alert { order: 3; }
+.fz-page { order: 4; }
+.fz-foot { order: 5; }
+
+/* Período */
+.fz-bar-per { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display:flex; flex-wrap:wrap; gap:8px 10px; align-items:center; margin-bottom: 12px; }
+.fz-chips { display:flex; gap:6px; flex-wrap:wrap; }
+.fz-chip { background: var(--card2); color: var(--mut); border:1px solid var(--line); border-radius: 999px; padding: 8px 14px; min-height: 38px; font-size: 13px; cursor:pointer; font-family: inherit; white-space: nowrap; flex: 0 0 auto; }
+.fz-chip:hover { color: var(--tx); }
+.fz-chip.fz-on { background: var(--blue); color: #06111F; border-color: var(--blue); font-weight: 600; }
+.fz-per-ctl { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+.fz-ibtn { background: var(--card2); color: var(--tx); border:1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-height: 38px; min-width: 40px; cursor:pointer; font-family: inherit; font-size: 13px; }
+.fz-ibtn:hover { border-color: var(--blue); }
+.fz input[type=date] { background: var(--card2); color: var(--tx); border:1px solid var(--line); border-radius: 10px; padding: 7px 8px; min-height: 38px; font-family: inherit; font-size: 14px; color-scheme: dark; }
+.fz-per-txt { margin-left: auto; color: var(--warn); font-weight: 600; font-size: 14px; }
+
+/* Cartões */
+.fz-grid4 { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.fz-grid6 { display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.fz-card { background: linear-gradient(180deg, var(--card2), var(--card)); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; position: relative; overflow: hidden; min-width: 0; }
+.fz-card::before { content:''; position:absolute; left:0; top:0; right:0; height:3px; background: var(--acc, var(--blue)); }
+.fz-k-l { color: var(--mut); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.fz-k-v { font-size: clamp(21px, 2.6vw, 30px); font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; color: var(--acc, var(--tx)); }
+.fz-k-s { font-size: 17px; font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; color: var(--acc, var(--tx)); }
+.fz-sub { color: var(--mut); font-size: 12px; margin-top: 6px; line-height: 1.4; }
+.fz-sub b { color: var(--tx); font-weight: 600; }
+.fz-neg { color: var(--bad) !important; }
+.fz-pos-t { color: var(--ok); } .fz-neg-t { color: var(--bad); }
+.fz-bar { height: 6px; background: #0E1626; border-radius: 99px; margin-top: 10px; overflow: hidden; }
+.fz-bar-f { height: 100%; background: var(--ok); border-radius: 99px; }
+.fz-bar-warn { background: var(--warn); } .fz-bar-bad { background: var(--bad); }
+.fz-row { display:grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 12px; margin-bottom: 12px; }
+.fz-sec { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-width: 0; margin-bottom: 12px; }
+.fz-row > .fz-sec { margin-bottom: 0; }
+.fz-sec h2 { font-size: 16px; margin: 0 0 2px; font-weight: 600; }
+.fz-sec .fz-hint { color: var(--mut); font-size: 12.5px; margin: 0 0 12px; line-height: 1.45; }
+.fz-sec-top { display:flex; justify-content:space-between; align-items:flex-start; gap: 10px; }
+.fz-link { background: none; border: 1px solid var(--line); color: var(--blue); border-radius: 999px; padding: 6px 12px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; min-height: 34px; }
+.fz-link:hover { border-color: var(--blue); }
+.fz-h3 { font-size: 12.5px; color: var(--mut); margin: 16px 0 8px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+.fz-chart { position: relative; min-height: 240px; }
+.fz-chart-s { position: relative; min-height: 60px; }
+.fz-chart svg { display:block; }
+.fz-grid line { stroke: #1E2A41; } .fz-grid text, .fz-ax text { fill: var(--mut); font-size: 11px; font-family: inherit; }
+.fz-tip { position:absolute; pointer-events:none; background:#0E1626; border:1px solid #2B3B5A; border-radius:10px; padding:8px 10px; font-size:12px; color: var(--tx); box-shadow: 0 8px 24px rgba(0,0,0,.4); white-space: nowrap; z-index: 3; }
+.fz-tip-t { font-weight: 600; margin-bottom: 2px; }
+.fz-donut { display:flex; flex-wrap:wrap; gap: 16px; align-items:center; justify-content: center; }
+.fz-donut svg { flex: 0 0 auto; }
+.fz-donut-v { fill: var(--tx); font-size: 17px; font-weight: 600; font-family: inherit; }
+.fz-donut-l { fill: var(--mut); font-size: 10px; font-family: inherit; }
+.fz-leg { flex: 1 1 220px; display:flex; flex-direction:column; gap: 7px; min-width: 0; }
+.fz-leg-i { display:grid; grid-template-columns: 10px 1fr auto 44px; gap: 8px; align-items:center; font-size: 13px; }
+.fz-leg-i i { width:10px; height:10px; border-radius: 3px; display:block; }
+.fz-leg-n { overflow:hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fz-leg-v { font-variant-numeric: tabular-nums; } .fz-leg-i small { color: var(--mut); text-align:right; }
+.fz-hb { display:flex; flex-direction:column; gap: 10px; }
+.fz-hb-row { display:grid; grid-template-columns: minmax(90px, 38%) 1fr auto; gap: 10px; align-items:center; font-size: 13px; }
+.fz-hb-n { overflow:hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fz-hb-t { height: 10px; background: #0E1626; border-radius: 99px; overflow:hidden; }
+.fz-hb-f { height: 100%; border-radius: 99px; }
+@media (prefers-reduced-motion: no-preference) { .fz-hb-f, .fz-bar-f, .fz-uso-f { transition: width var(--cds-dur-slow, .6s) var(--cds-ease-out, ease-out); } }
+.fz-hb-v { font-variant-numeric: tabular-nums; text-align:right; white-space: nowrap; } .fz-hb-v small { color: var(--mut); }
+.fz-tw { overflow-x: auto; }
+.fz table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fz th { text-align:left; color: var(--mut); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.fz td { padding: 9px 8px; border-bottom: 1px solid #18233A; vertical-align: top; }
+.fz tr:hover td { background: #141E33; }
+.fz-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fz th.fz-num { text-align: right; }
+.fz-desc { min-width: 160px; }
+.fz-mut { color: var(--mut); }
+.fz-pill { white-space: nowrap; }
+.fz td.fz-pill::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; background: var(--mut); }
+.fz td.fz-p-bad { color: var(--bad); font-weight: 600; } .fz td.fz-p-bad::before { background: var(--bad); }
+.fz td.fz-p-warn { color: var(--warn); } .fz td.fz-p-warn::before { background: var(--warn); }
+.fz td.fz-p-ok { color: var(--ok); } .fz td.fz-p-ok::before { background: var(--ok); }
+.fz td.fz-p-mut { color: var(--mut); }
+.fz-vazio { color: var(--mut); font-size: 13px; padding: 10px 0; margin: 0; }
+.fz-accs { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.fz-acc { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.fz-acc-n { font-weight: 600; font-size: 14px; } .fz-acc-t { color: var(--mut); font-size: 12px; margin-top: 2px; }
+.fz-acc-v { font-size: 18px; font-weight: 600; margin-top: 8px; color: #2DD4BF; font-variant-numeric: tabular-nums; }
+.fz-acc-v.fz-mut { font-size: 13px; font-weight: 400; color: var(--mut); }
+.fz-cc { display:flex; flex-direction:column; gap: 8px; }
+.fz-kv { display:flex; justify-content:space-between; gap: 10px; font-size: 13px; } .fz-kv span { color: var(--mut); } .fz-kv b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fz-uso { height: 8px; background: #0E1626; border-radius: 99px; overflow: hidden; margin-top: 6px; }
+.fz-uso-f { height: 100%; border-radius: 99px; }
+.fz-meta { margin-bottom: 14px; } .fz-meta-top { display:flex; justify-content:space-between; gap:10px; font-size: 13px; }
+.fz-foot { color: var(--mut); font-size: 12px; margin-top: 6px; }
+.fz-med { background: linear-gradient(180deg, #1A2440, #121A2B); border: 1px solid #2B3B5A; border-radius: 16px; padding: 14px 16px; margin: 0 0 12px; }
+.fz-md-top { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font-size: 12px; }
+.fz-md-k { color: #FACC15; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.fz-md-ref { color: var(--mut); }
+.fz-md-t { font-size: 18px; font-weight: 600; margin: 6px 0 8px; }
+.fz-md-v { margin: 0; padding: 8px 12px; border-left: 3px solid #FACC15; color: #F1F5F9; font-style: italic; font-size: 15px; line-height: 1.5; background: rgba(250,204,21,.06); border-radius: 0 10px 10px 0; }
+.fz-md-d { margin-top: 10px; }
+.fz-md-d summary { cursor: pointer; color: var(--blue); font-weight: 600; font-size: 14px; padding: 6px 0; }
+.fz-md-d p { line-height: 1.65; font-size: 15px; margin: 10px 0; color: #DCE3EE; }
+.fz-md-b { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: #0E1626; font-size: 14.5px; line-height: 1.55; }
+.fz-md-bl { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); font-weight: 700; margin-bottom: 4px; }
+.fz-md-ap { border-left: 3px solid #22C55E; }
+.fz-md-or { border-left: 3px solid #A78BFA; font-style: italic; }
+.fz-cmp-v { font-size: clamp(20px, 2.4vw, 26px); font-weight: 600; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.fz-cmp-d { font-size: 12.5px; margin-top: 4px; line-height: 1.4; }
+.fz-pchips { margin: 0 0 12px; }
+.fz-alert { border-radius: 14px; padding: 12px 14px; margin: 0 0 12px; border: 1px solid var(--line); background: var(--card); }
+.fz-al-bad { border-color: rgba(244,63,94,.55); background: linear-gradient(180deg, rgba(244,63,94,.14), rgba(244,63,94,.04)); }
+.fz-al-warn { border-color: rgba(245,158,11,.55); background: linear-gradient(180deg, rgba(245,158,11,.14), rgba(245,158,11,.04)); }
+.fz-al-ok { border-color: rgba(34,197,94,.45); background: rgba(34,197,94,.08); }
+.fz-al-t { font-weight: 600; font-size: 14px; }
+.fz-al-l { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.fz-al-i { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; font-size: 13px; }
+.fz-al-tag { color: #0B1220; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 8px; }
+.fz-hb-sub .fz-hb-n { color: var(--mut); padding-left: 10px; }
+.fz-chip-v { opacity: .75; font-variant-numeric: tabular-nums; }
+.fz [hidden] { display: none !important; }
+
+/* Celular */
+@media (max-width: 720px) {
+  .fz { padding: 12px var(--px) 0; }
+  .fz-tabs { order: 99; position: sticky; top: auto; bottom: 0; margin: 14px calc(-1 * var(--px)) 0; border-radius: 18px 18px 0 0; border-bottom: 0; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 24px rgba(0,0,0,.45); }
+  .fz-tab { flex-direction: column; gap: 3px; font-size: 11px; padding: 6px 2px; min-height: 54px; }
+  .fz-tab svg { width: 22px; height: 22px; }
+  .fz-foot { margin-bottom: 4px; }
+  .fz-bar-per { padding: 8px 10px; }
+  .fz-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -2px; padding: 0 2px; }
+  .fz-chips::-webkit-scrollbar { display: none; }
+  .fz-per-txt { margin-left: 0; width: 100%; order: 3; font-size: 13px; }
+  .fz-grid4, .fz-grid6 { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fz-card { padding: 12px; border-radius: 14px; }
+  .fz-k-l { font-size: 11px; }
+  .fz-k-v { font-size: 20px; }
+  .fz-k-s { font-size: 16px; }
+  .fz-sec { padding: 14px 12px; border-radius: 14px; }
+  .fz-row { gap: 10px; margin-bottom: 10px; }
+  .fz-hb-row { grid-template-columns: 1fr auto; grid-template-areas: "n v" "t t"; gap: 4px 10px; }
+  .fz-hb-n { grid-area: n; } .fz-hb-v { grid-area: v; } .fz-hb-t { grid-area: t; height: 8px; }
+  .fz-leg-i { grid-template-columns: 10px 1fr auto 40px; }
+  /* Tabelas viram cartões */
+  .fz-tw { overflow: visible; }
+  .fz table, .fz tbody, .fz tbody tr, .fz tbody td { display: block; width: 100%; }
+  .fz thead { display: none; }
+  .fz tbody tr { background: var(--card2); border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+  .fz tr:hover td { background: none; }
+  .fz tbody td { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 3px 0; border: 0; text-align: right; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .fz tbody td::before { content: attr(data-label); color: var(--mut); font-size: 12px; font-weight: 400; text-align: left; flex: 0 0 auto; max-width: 45%; }
+  .fz tbody td:first-child { font-weight: 600; }
+  .fz tbody td.fz-pill::before { content: attr(data-label); display: inline; width: auto; height: auto; border-radius: 0; margin: 0; background: none; }
+  .fz tbody td.fz-vazio { display: block; text-align: left; }
+  .fz tbody td.fz-vazio::before { content: none; }
+  .fz-desc { min-width: 0; }
+}
+@media print { .fz-tabs { display:none; } .fz-page[hidden] { display: block !important; } }
+.fz-card-link { cursor: pointer; }
+.fz-card-link:hover { border-color: #2B3B5A; }
+.fz-card-link::after { content: '›'; position: absolute; right: 12px; top: 10px; color: var(--mut); font-size: 18px; }
+.fz-pg { margin-bottom: 16px; }
+.fz-pg:last-child { margin-bottom: 0; }
+.fz-pg-h { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding: 6px 0 8px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+.fz-pg-h span { font-weight: 600; border-left: 4px solid var(--blue); padding-left: 8px; }
+.fz-pg-h b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fz-pg-h small { color: var(--mut); font-weight: 400; }
+.fz-pi { display:grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 9px 0 9px 12px; border-bottom: 1px solid #18233A; font-size: 14px; }
+.fz-pi-n { min-width: 0; }
+.fz-pi-n small, .fz-pi-v small { display:block; color: var(--mut); font-size: 12px; margin-top: 2px; font-weight: 400; }
+.fz-pi-v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.fz-pi-t { grid-column: 1 / -1; height: 4px; background: #0E1626; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+.fz-pi-f { height: 100%; border-radius: 99px; }
+.fz-pi-x { grid-column: 1 / -1; font-size: 12px; color: #2DD4BF; margin-top: 3px; }
+.fz-pi-o { grid-column: 1 / -1; font-size: 12px; color: var(--mut); margin-top: 3px; }
+.fz-sel-l { color: var(--mut); font-size: 13px; display:flex; align-items:center; gap:8px; }
+.fz-sel { background: var(--card2); color: var(--tx); border:1px solid var(--line); border-radius: 10px; padding: 8px 10px; min-height: 40px; font-family: inherit; font-size: 14px; flex: 1 1 auto; max-width: 360px; color-scheme: dark; }
+.fz-hleg { display:flex; flex-wrap:wrap; gap: 6px 14px; font-size: 12.5px; color: var(--mut); margin-top: 8px; }
+.fz-hleg i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align: -1px; }
+.fz-cm { display:flex; flex-direction:column; gap: 14px; }
+.fz-cm-top { display:flex; justify-content:space-between; gap:10px; font-size: 13.5px; font-weight: 600; margin-bottom: 4px; }
+.fz-cm-b { display:grid; grid-template-columns: 1fr 150px; gap: 8px; align-items:center; margin-top: 3px; }
+.fz-cm-b small { color: var(--mut); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.fz-cm-t { height: 8px; background: #0E1626; border-radius: 99px; overflow: hidden; }
+.fz-cm-f { height: 100%; border-radius: 99px; }
+.fz-cm-a { background: var(--blue); } .fz-cm-p { background: #475569; }
+.fz [hidden] { display: none !important; }
+html, body { margin: 0; background: #0B1220; }
+.fz-status { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; color: var(--warn); font-size: 13px; order: 2; }
+.fz-reload { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="fz" id="topo">
+  <div class="fz-head">
+    <div>
+      <h1 class="fz-title">Finanças da <span>Família</span></h1>
+      <p class="fz-lead fz-planilha"></p>
+    </div>
+    <button type="button" class="fz-link fz-reload" onclick="dash.recarregar()">↻ Atualizar</button>
+  </div>
+
+  <nav class="fz-tabs" role="tablist" aria-label="Partes do painel">
+    <button type="button" class="fz-tab fz-on" role="tab" aria-selected="true" data-page="pg-inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Gastos</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-contas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Pagar</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-receber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Receber</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-compras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>Compras</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-reuniao"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Reunião</span></button>
+  </nav>
+
+  <div class="fz-status" id="fz-status">Carregando a planilha…</div>
+
+  <div class="fz-bar-per" id="periodo">
+    <div class="fz-chips" role="group" aria-label="Tipo de período">
+      <button type="button" class="fz-chip" data-tipo="dia">Dia</button>
+      <button type="button" class="fz-chip" data-tipo="semana">Semana</button>
+      <button type="button" class="fz-chip fz-on" data-tipo="mes">Mês</button>
+      <button type="button" class="fz-chip" data-tipo="ano">Ano</button>
+      <button type="button" class="fz-chip" data-tipo="perso">Escolher datas</button>
+    </div>
+    <div class="fz-per-ctl fz-so-ref">
+      <button type="button" class="fz-ibtn fz-nav-per" data-passo="-1" aria-label="Período anterior">◀</button>
+      <input type="date" class="fz-ref" min="2020-01-01" max="2035-12-31" aria-label="Data de referência">
+      <button type="button" class="fz-ibtn fz-nav-per" data-passo="1" aria-label="Próximo período">▶</button>
+      <button type="button" class="fz-ibtn fz-hoje">Hoje</button>
+    </div>
+    <div class="fz-per-ctl fz-so-perso" hidden>
+      <span class="fz-mut">de</span><input type="date" class="fz-de" min="2020-01-01" max="2035-12-31" aria-label="Início">
+      <span class="fz-mut">até</span><input type="date" class="fz-ate" min="2020-01-01" max="2035-12-31" aria-label="Fim">
+    </div>
+    <div class="fz-per-txt" data-draw="periodo_txt">—</div>
+  </div>
+
+  <div class="fz-alert" data-draw="alertas" role="status" hidden></div>
+
+  <!-- ============ INÍCIO ============ -->
+  <div class="fz-page" id="pg-inicio" role="tabpanel">
+    <section class="fz-med" data-draw="medit"></section>
+
+    <div class="fz-grid4">
+      <div class="fz-card" style="--acc:#2DD4BF">
+        <div class="fz-k-l">Saldo em conta</div>
+        <div class="fz-k-v" data-draw="k_saldo">—</div>
+        <div class="fz-sub"><b data-draw="k_cs">—</b> de <b data-draw="k_c">—</b> contas informadas · vale-alimentação: <b data-draw="k_vale">—</b></div>
+      </div>
+      <div class="fz-card" style="--acc:#22C55E">
+        <div class="fz-k-l">Entrou no período</div>
+        <div class="fz-k-v" data-draw="k_rec">—</div>
+        <div class="fz-sub"><b data-draw="k_nrec">—</b> recebimento(s) · <b data-draw="k_res">—</b> de resultado</div>
+      </div>
+      <div class="fz-card" style="--acc:#F43F5E">
+        <div class="fz-k-l">Gastos no período</div>
+        <div class="fz-k-v" data-draw="k_des">—</div>
+        <div class="fz-sub"><b data-draw="k_pctg">—</b> da receita</div>
+        <div class="fz-bar" data-draw="bar_gasto"></div>
+      </div>
+      <div class="fz-card" style="--acc:#F59E0B">
+        <div class="fz-k-l">Contas a pagar</div>
+        <div class="fz-k-v" data-draw="k_pagar">—</div>
+        <div class="fz-sub"><b data-draw="k_npagar">—</b> até o fim do período · <b data-draw="k_venc">—</b> vencidas</div>
+      </div>
+      <div class="fz-card fz-card-link" style="--acc:#22C55E" role="button" tabindex="0" data-goto="pg-receber">
+        <div class="fz-k-l">A receber</div>
+        <div class="fz-k-v" data-draw="k_receber">—</div>
+        <div class="fz-sub" data-draw="ini_rec_prox"></div>
+      </div>
+      <div class="fz-card" style="--acc:#38BDF8">
+        <div class="fz-k-l">Sobra prevista</div>
+        <div class="fz-k-v" data-draw="pv_fim">—</div>
+        <div class="fz-sub" data-draw="pv_fimtxt"></div>
+      </div>
+    </div>
+
+    <div class="fz-card" style="--acc:#F59E0B; margin-bottom:12px">
+      <div class="fz-k-l">Momento mais apertado da previsão</div>
+      <div class="fz-k-v" data-draw="pv_min">—</div>
+      <div class="fz-sub" data-draw="pv_mintxt"></div>
+    </div>
+
+    <div class="fz-card" style="--acc:#2DD4BF; margin-bottom:12px">
+      <div class="fz-k-l">Reserva de emergência</div>
+      <div data-draw="ini_reserva">—</div>
+    </div>
+
+    <section class="fz-sec">
+      <div class="fz-sec-top">
+        <div><h2>Contas dos próximos dias</h2><p class="fz-hint">Vencidas e as que vencem nos próximos 10 dias.</p></div>
+        <button type="button" class="fz-link" data-goto="pg-contas">Ver todas</button>
+      </div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Conta</th><th>Vence</th><th class="fz-num">Valor</th><th>Situação</th></tr></thead>
+        <tbody data-draw="ini_contas"></tbody>
+      </table></div>
+    </section>
+
+    <section class="fz-sec">
+      <div class="fz-sec-top">
+        <div><h2>Últimos gastos</h2><p class="fz-hint">Os mais recentes do período.</p></div>
+        <button type="button" class="fz-link" data-goto="pg-gastos">Ver gastos</button>
+      </div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Gasto</th><th>Data</th><th>Categoria</th><th>Quem</th><th class="fz-num">Valor</th></tr></thead>
+        <tbody data-draw="t_ult"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <!-- ============ GASTOS ============ -->
+  <div class="fz-page" id="pg-gastos" role="tabpanel" hidden>
+    <div class="fz-grid6">
+      <div class="fz-card" style="--acc:#22C55E"><div class="fz-k-l">Receitas</div><div class="fz-k-s" data-draw="k_rec">—</div><div class="fz-sub"><b data-draw="k_nrec">—</b> recebimento(s)</div></div>
+      <div class="fz-card" style="--acc:#F43F5E"><div class="fz-k-l">Despesas</div><div class="fz-k-s" data-draw="k_des">—</div><div class="fz-sub"><b data-draw="k_ndes">—</b> lançamentos</div></div>
+      <div class="fz-card" style="--acc:#38BDF8"><div class="fz-k-l">Resultado</div><div class="fz-k-s" data-draw="k_res">—</div><div class="fz-sub" data-draw="res_txt">—</div></div>
+      <div class="fz-card" style="--acc:#818CF8"><div class="fz-k-l">Dízimo devolvido</div><div class="fz-k-s" data-draw="k_dzp">—</div><div class="fz-sub">10% do salário que entrou: <b data-draw="k_dzd">—</b> (salários: <b data-draw="k_sal">—</b>). Com ofertas: <b data-draw="k_diz">—</b></div></div>
+      <div class="fz-card" style="--acc:#2DD4BF"><div class="fz-k-l">Essencial + necessário</div><div class="fz-k-s" data-draw="k_ess">—</div><div class="fz-sub">das despesas</div></div>
+      <div class="fz-card" style="--acc:#A78BFA"><div class="fz-k-l">Pago em cartão</div><div class="fz-k-s" data-draw="k_cartao">—</div><div class="fz-sub"><b data-draw="k_pctc">—</b> da receita</div></div>
+    </div>
+
+    <section class="fz-sec">
+      <h2>Plano orçamentário do mês</h2>
+      <p class="fz-hint">Verde: dentro do teto. Amarelo: passou de 80%. Laranja: no ritmo de passar. Vermelho: estourou. ↳ = item dentro da categoria.</p>
+      <div class="fz-chart-s" data-draw="g_orc">—</div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Para onde foi o dinheiro</h2>
+      <p class="fz-hint">Gastos do período por categoria, do maior para o menor, com a parte de cada uma no total.</p>
+      <div class="fz-chart-s" data-draw="g_cat">—</div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Este mês × mês passado</h2>
+      <p class="fz-hint">Gasto por categoria no mês do período escolhido e no mês anterior. Se o mês ainda não acabou, compara os mesmos dias. ▲ vermelho: gastou mais. ▼ verde: gastou menos.</p>
+      <div data-draw="g_catmes">—</div>
+    </section>
+
+    <div class="fz-row">
+      <section class="fz-sec">
+        <h2>Alimentação</h2>
+        <p class="fz-hint">Supermercado, lanches, refeições fora e água.</p>
+        <div class="fz-chart-s" data-draw="g_alim">—</div>
+      </section>
+      <section class="fz-sec">
+        <h2>Transporte</h2>
+        <p class="fz-hint">Ônibus, aplicativo, combustível e entregas.</p>
+        <div class="fz-chart-s" data-draw="g_transp">—</div>
+      </section>
+    </div>
+
+    <div class="fz-row">
+      <section class="fz-sec">
+        <h2>Tipo de gasto</h2>
+        <p class="fz-hint">Essencial e necessário não dá para cortar; discricionário dá para ajustar.</p>
+        <div class="fz-chart-s" data-draw="g_tipos">—</div>
+      </section>
+      <section class="fz-sec">
+        <h2>Quem pagou</h2>
+        <p class="fz-hint">De quem saiu o dinheiro.</p>
+        <div class="fz-chart-s" data-draw="g_pessoas">—</div>
+      </section>
+    </div>
+
+    <div class="fz-row">
+      <section class="fz-sec">
+        <h2>Gasto acumulado no período</h2>
+        <p class="fz-hint">Linha: total gasto até cada dia. Barras claras: gasto de cada dia.</p>
+        <div class="fz-chart" data-draw="g_diario">—</div>
+      </section>
+      <section class="fz-sec">
+        <h2>Receitas x despesas, mês a mês</h2>
+        <p class="fz-hint">Verde: receitas recebidas. Vermelho: despesas.</p>
+        <div class="fz-chart" data-draw="g_mensal">—</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ============ PAGAR ============ -->
+  <div class="fz-page" id="pg-contas" role="tabpanel" hidden>
+    <section class="fz-sec">
+      <h2>Contas a pagar</h2>
+      <p class="fz-hint">Tudo o que está em aberto, da mais antiga para a mais nova.</p>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Conta</th><th>Vence</th><th>Descrição</th><th class="fz-num">Valor</th><th>Situação</th></tr></thead>
+        <tbody data-draw="t_pagar"></tbody>
+      </table></div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Previsão de caixa</h2>
+      <p class="fz-hint">O que ainda vai entrar e sair, em ordem de data. O que já foi pago sai da lista. Abaixo de R$ 100 fica vermelho (linha tracejada).</p>
+      <div class="fz-chart" data-draw="g_prev" style="min-height:220px">—</div>
+      <div class="fz-h3">Entradas e saídas</div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Item</th><th>Data</th><th class="fz-num">Valor</th><th class="fz-num">Saldo depois</th><th>Situação</th></tr></thead>
+        <tbody data-draw="t_prev"></tbody>
+      </table></div>
+    </section>
+
+    <div class="fz-row">
+      <section class="fz-sec">
+        <h2>Saldos por conta</h2>
+        <p class="fz-hint">Último saldo informado de cada conta.</p>
+        <div class="fz-accs" data-draw="l_saldos"></div>
+      </section>
+      <section class="fz-sec">
+        <h2>Cartões de crédito</h2>
+        <p class="fz-hint">Limite total, usado, disponível e fatura atual de cada cartão. Barra: roxo até 50% usado, amarelo até 80%, vermelho acima.</p>
+        <div data-draw="l_cartao"></div>
+        <div class="fz-h3">Faturas</div>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Mês</th><th class="fz-num">Fatura</th><th class="fz-num">Pago</th><th>Pago em</th></tr></thead>
+          <tbody data-draw="t_fat"></tbody>
+        </table></div>
+        <div class="fz-h3">Compras no cartão</div>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Compra</th><th>Data</th><th class="fz-num">Valor</th></tr></thead>
+          <tbody data-draw="t_compras"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <section class="fz-sec">
+      <h2>Dívidas e parcelamentos</h2>
+      <p class="fz-hint">Inclui as quitadas, para acompanhar o que deixou de pesar.</p>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Credor</th><th>Titular</th><th class="fz-num">Falta pagar</th><th class="fz-num">Parcela</th><th class="fz-num">Restantes</th><th>Situação</th></tr></thead>
+        <tbody data-draw="t_dividas"></tbody>
+      </table></div>
+    </section>
+
+    <section class="fz-sec" style="border-color:#3B2F5A">
+      <h2>Nome limpo</h2>
+      <p class="fz-hint">Dívidas antigas negativadas e as ofertas de acordo. Fica à parte: não entra no saldo, nas contas a pagar, no orçamento nem na previsão. Ordem = sequência sugerida para pagar.</p>
+      <div data-draw="nl_resumo"></div>
+      <div class="fz-tw"><table>
+        <thead><tr><th class="fz-num">Ordem</th><th>Credor</th><th>Situação</th><th class="fz-num">Em aberto</th><th class="fz-num">Oferta</th></tr></thead>
+        <tbody data-draw="t_nomelimpo"></tbody>
+      </table></div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Contas fixas e recorrentes</h2>
+      <p class="fz-hint">Valor dos três últimos meses (muda sozinho a cada mês) e a média registrada.</p>
+      <div class="fz-tw" data-draw="t_fixas"></div>
+    </section>
+  </div>
+
+  <!-- ============ RECEBER ============ -->
+  <div class="fz-page" id="pg-receber" role="tabpanel" hidden>
+    <div class="fz-grid4">
+      <div class="fz-card" style="--acc:#22C55E"><div class="fz-k-l">Ainda vai entrar</div><div class="fz-k-v" data-draw="k_receber">—</div><div class="fz-sub" data-draw="ini_rec_prox"></div></div>
+      <div class="fz-card" style="--acc:#38BDF8"><div class="fz-k-l">Já entrou no período</div><div class="fz-k-v" data-draw="k_rec">—</div><div class="fz-sub"><b data-draw="k_nrec">—</b> recebimento(s)</div></div>
+    </div>
+    <section class="fz-sec">
+      <h2>A receber</h2>
+      <p class="fz-hint">Valores previstos que ainda não entraram, do mais próximo para o mais distante.</p>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Origem</th><th>Previsto para</th><th>Quem</th><th class="fz-num">Valor</th></tr></thead>
+        <tbody data-draw="t_receber"></tbody>
+      </table></div>
+    </section>
+    <section class="fz-sec">
+      <h2>O que já entrou</h2>
+      <p class="fz-hint">Recebimentos do período escolhido no topo, do mais recente para o mais antigo.</p>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Origem</th><th>Data</th><th>Quem</th><th>Conta</th><th class="fz-num">Valor</th></tr></thead>
+        <tbody data-draw="t_recebidas"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <!-- ============ COMPRAS ============ -->
+  <div class="fz-page" id="pg-compras" role="tabpanel" hidden>
+    <section class="fz-sec">
+      <h2>Compras dos cupons</h2>
+      <p class="fz-hint">Mostra só as compras do período escolhido no topo. Escolha também o grupo; o valor em cada botão é o total gasto no período.</p>
+      <div class="fz-h3" style="margin-top:4px">Grupo</div>
+      <div class="fz-chips fz-pchips" role="group" aria-label="Grupo de produtos" data-draw="f_precos"></div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Quanto foi para cada produto</h2>
+      <p class="fz-hint">Junta todas as compras do mesmo produto, de qualquer marca ou loja: quanto gastou, quanto levou (kg, litros ou unidades), o preço médio e onde saiu mais barato.</p>
+      <div data-draw="g_produtos"></div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Histórico de preço</h2>
+      <p class="fz-hint">Preço de um produto em cada compra, desde o primeiro cupom (este quadro não segue o filtro do topo). Cada cor é uma loja; toque num ponto para ver o detalhe.</p>
+      <div data-draw="f_hist" style="margin-bottom:10px"></div>
+      <div class="fz-chart" data-draw="g_hist" style="min-height:220px">—</div>
+    </section>
+
+    <section class="fz-sec">
+      <h2>Item a item</h2>
+      <p class="fz-hint">Cada linha dos cupons, da compra mais nova para a mais antiga.</p>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Produto</th><th>Data</th><th>Onde</th><th>Marca</th><th>Categoria</th><th class="fz-num">Total</th><th class="fz-num">Por kg/L/un</th></tr></thead>
+        <tbody data-draw="t_precos"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <!-- ============ REUNIÃO ============ -->
+  <div class="fz-page" id="pg-reuniao" role="tabpanel" hidden>
+    <section class="fz-sec">
+      <h2>Reunião de domingo</h2>
+      <p class="fz-hint" data-draw="reu_head">—</p>
+      <div class="fz-row" style="margin-bottom:6px">
+        <div class="fz-card" style="--acc:#38BDF8"><div class="fz-k-l">Dia a dia nesta semana</div><div data-draw="reu_sem">—</div><div class="fz-sub" data-draw="reu_semtxt"></div></div>
+        <div class="fz-card" style="--acc:#A78BFA"><div class="fz-k-l">Dia a dia no mês</div><div data-draw="reu_mes">—</div><div class="fz-sub" data-draw="reu_mestxt"></div></div>
+      </div>
+      <p class="fz-hint">"Dia a dia" = comida, transporte, higiene, lazer, roupas, saúde, escola e outros. Aluguel, contas da casa, impostos, parcelas e dízimo ficam de fora, porque não mudam de uma semana para outra.</p>
+      <div class="fz-h3">Por categoria: esta semana x semana passada</div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Categoria</th><th class="fz-num">Esta semana</th><th class="fz-num">Semana passada</th><th class="fz-num">Diferença</th></tr></thead>
+        <tbody data-draw="reu_cat"></tbody>
+      </table></div>
+      <div class="fz-h3">Contas dos próximos dias</div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Conta</th><th>Vence</th><th class="fz-num">Valor</th><th>Situação</th></tr></thead>
+        <tbody data-draw="reu_contas"></tbody>
+      </table></div>
+      <div class="fz-h3">Pauta: o que conversar</div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Assunto</th><th>Detalhe</th><th>Situação</th></tr></thead>
+        <tbody data-draw="t_pauta"></tbody>
+      </table></div>
+      <p class="fz-hint" style="margin-top:10px">Roteiro: oração e meditação do dia → gastos da semana e do mês → avisos do orçamento → contas da semana → pauta → uma meta para a semana → oração de gratidão.</p>
+    </section>
+
+    <div class="fz-row">
+      <section class="fz-sec">
+        <h2>Metas da família</h2>
+        <p class="fz-hint">Quanto já foi juntado para cada meta.</p>
+        <div data-draw="l_metas"></div>
+      </section>
+      <section class="fz-sec">
+        <h2>Pendências abertas</h2>
+        <p class="fz-hint">O que ainda falta mandar ou confirmar.</p>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Pendência</th><th class="fz-num">Nº</th><th>O que resolve</th></tr></thead>
+          <tbody data-draw="t_pend"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <section class="fz-sec">
+      <h2>Conferência dos extratos</h2>
+      <p class="fz-hint">Movimentos dos bancos por situação de conferência.</p>
+      <div class="fz-chart-s" data-draw="g_conc">—</div>
+    </section>
+  </div>
+
+  <p class="fz-foot">Os números vêm da sua planilha no Google Sheets e são lidos de novo cada vez que o painel abre. Seus dados ficam só na sua conta Google.</p>
+</div>
+<?!= include('Shim'); ?>
+<?!= include('Data'); ?>
+<?!= include('UI'); ?>
+<script>dash.iniciar();</script>
+</body>
+</html>
