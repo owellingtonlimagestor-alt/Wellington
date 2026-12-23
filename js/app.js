@@ -354,6 +354,7 @@
       msgCarr('Lendo seus lançamentos…');
       dash.carregar(await G.lerTudo());
       mostrar('app');
+      if (window.FZ && window.FZ.compartilhados) window.FZ.compartilhados();
     } catch (e) {
       if (e.sessao) telaLogin(); else telaLogin('Algo deu errado: ' + e.message);
     }

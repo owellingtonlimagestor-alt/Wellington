@@ -296,3 +296,12 @@ body.fz-trava { overflow: hidden; }
 .fz-ext-s { min-height: 38px; padding: 6px 10px; font-size: 14px; }
 .fz-modal .fz-neg-t { color: #F43F5E; } .fz-modal .fz-pos-t { color: #22C55E; }
 .fz-modal-c, .fz-modal-c * { box-sizing: border-box; } .fz-modal-c .fz-hint { color: #8A9BB5; font-size: 13.5px; line-height: 1.5; margin: 0 0 10px; }
+.fz-ocr-warn { background: rgba(245,158,11,.1); border-color: rgba(245,158,11,.45); color: #FCD34D; }
+.fz-ck { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; color: #CBD5E1; margin: 10px 0; cursor: pointer; }
+.fz-ck input { width: 20px; height: 20px; accent-color: #38BDF8; flex: 0 0 auto; margin: 0; }
+.fz-cupom { display: flex; flex-direction: column; gap: 3px; background: #0E1626; border: 1px solid #22304A; border-radius: 12px; padding: 10px 12px; }
+.fz-cupom b { font-size: 15px; } .fz-cupom span { color: #8A9BB5; font-size: 13px; }
+.fz-cupom-l { max-height: 38vh; overflow-y: auto; margin: 10px 0; border: 1px solid #22304A; border-radius: 10px; }
+.fz-cupom-i { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-bottom: 1px solid #18233A; font-size: 13px; }
+.fz-cupom-i span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; color: #CBD5E1; }
+.fz-ext-cupom { color: #F5B92E !important; font-size: 12px; }
