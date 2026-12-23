@@ -165,5 +165,35 @@ window.G = (function () {
     await api(SHEETS + '/' + planilha.id + ':batchUpdate', {method: 'POST', body: JSON.stringify({requests: [{deleteDimension: {range: {sheetId: abasInfo[a.aba], dimension: 'ROWS', startIndex: linhaN - 1, endIndex: linhaN}}}]})});
   }
 
-  return {configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
+  // Acrescenta várias linhas de uma vez.
+  async function acrescentarVarios(id, objs) {
+    if (!objs.length) return;
+    const a = abaDe(id);
+    const linhas = objs.map((obj) => a.cols.map((c) => (obj[c] == null ? '' : obj[c])));
+    await api(SHEETS + '/' + planilha.id + '/values/' + encodeURIComponent("'" + a.aba + "'!A1") + ':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS', {method: 'POST', body: JSON.stringify({values: linhas})});
+  }
+  // Guarda a foto do comprovante numa pasta "Mordomo Fiel - Comprovantes" no Drive da pessoa.
+  let pastaId = null;
+  async function pastaComprovantes() {
+    if (pastaId) return pastaId;
+    const q = encodeURIComponent("appProperties has { key='mfPasta' and value='1' } and trashed=false");
+    const r = await api(DRIVE + '?q=' + q + '&fields=files(id)');
+    if (r.files && r.files.length) { pastaId = r.files[0].id; return pastaId; }
+    const c = await api(DRIVE + '?fields=id', {method: 'POST', body: JSON.stringify({name: 'Mordomo Fiel - Comprovantes', mimeType: 'application/vnd.google-apps.folder', appProperties: {mfPasta: '1'}})});
+    pastaId = c.id; return pastaId;
+  }
+  async function enviarArquivo(blob, nome) {
+    const pasta = await pastaComprovantes();
+    const meta = {name: nome, parents: [pasta]};
+    const fd = new FormData();
+    fd.append('metadata', new Blob([JSON.stringify(meta)], {type: 'application/json'}));
+    fd.append('file', blob);
+    if (!logado()) { const e = new Error('Sessão expirou. Entre de novo.'); e.sessao = true; throw e; }
+    const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,webViewLink', {method: 'POST', headers: {'Authorization': 'Bearer ' + token}, body: fd});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((j.error && j.error.message) || ('Erro ' + r.status));
+    return j.webViewLink || ('https://drive.google.com/file/d/' + j.id + '/view');
+  }
+
+  return {acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
 })();

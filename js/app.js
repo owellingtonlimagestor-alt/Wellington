@@ -47,7 +47,12 @@
       {k: 'sub', rot: 'Detalhe (opcional)', tipo: 'texto', lista: (v) => SUBS[v.cat] || unicos('despesas', 'Subcategoria')},
       {k: 'quem', rot: 'Quem pagou', tipo: 'texto', lista: () => unicos('despesas', 'Quem pagou')},
       {k: 'forma', rot: 'Como pagou', tipo: 'sel', ops: () => FORMAS},
-    ], salvar: (v) => G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: v.cat, Subcategoria: texto(v.sub), 'Descrição': texto(v.desc), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[v.cat] || 'Discricionária'})},
+    ], salvar: async (v) => {
+      let obs = '';
+      const anexo = window.FZ && window.FZ.anexo;
+      if (anexo) { try { obs = await G.enviarArquivo(anexo.blob, 'comprovante ' + v.data + ' ' + String(v.valor).replace('.', ',') + (anexo.ext || '.jpg')); } catch (e) { obs = ''; } window.FZ.anexo = null; }
+      return G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: v.cat, Subcategoria: texto(v.sub), 'Descrição': texto(v.desc), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[v.cat] || 'Discricionária', 'Observação': obs});
+    }},
     receita: {tit: 'Dinheiro que entrou', ico: '💰', campos: [
       {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
       {k: 'origem', rot: 'De onde veio', tipo: 'texto', obrig: true, ph: 'Ex.: salário da empresa X', lista: () => unicos('receitas', 'Origem')},
@@ -179,7 +184,8 @@
 
   // ---------- Janela (modal) ----------
   const modal = $('#fz-modal'); const caixa = $('#fz-modal-c');
-  const fechar = () => { modal.hidden = true; caixa.replaceChildren(); document.body.classList.remove('fz-trava'); };
+  const fechar = () => { modal.hidden = true; caixa.replaceChildren(); document.body.classList.remove('fz-trava'); if (window.FZ) window.FZ.anexo = null; };
+  modal.addEventListener('fz-fechou', () => {});
   const abrirModal = (titulo, conteudo) => {
     const top = mk('div', 'fz-m-top'); const x = mk('button', 'fz-m-x', '✕'); x.type = 'button'; x.setAttribute('aria-label', 'Fechar'); x.onclick = fechar;
     top.append(mk('h2', null, titulo), x);
@@ -195,6 +201,8 @@
 
   const menu = () => {
     const g = mk('div', 'fz-m-grid');
+    const extras = (window.FZ && window.FZ.extras) || [];
+    extras.forEach((x) => { const b = mk('button', 'fz-m-op fz-m-dest'); b.type = 'button'; b.append(mk('span', 'fz-m-ico', x.ico), mk('span', null, x.tit)); b.onclick = () => { fechar(); x.acao(); }; g.appendChild(b); });
     MENU.forEach((k) => { const b = mk('button', 'fz-m-op'); b.type = 'button'; b.append(mk('span', 'fz-m-ico', FORMS[k].ico), mk('span', null, FORMS[k].tit)); b.onclick = () => formulario(k); g.appendChild(b); });
     abrirModal('O que você quer lançar?', [g]);
   };
@@ -357,5 +365,5 @@
   $('#fz-atualizar').addEventListener('click', async (e) => { e.target.disabled = true; await recarregar(); e.target.disabled = false; aviso('✓ Atualizado'); });
   $('#fz-mais').addEventListener('click', menu);
   window.addEventListener('load', iniciar);
-  window.FZ = {formulario, menu, recarregar};
+  window.FZ = Object.assign(window.FZ || {}, {formulario, menu, recarregar, abrirModal, fechar, aviso, rows, proxId, paraPlanilha, texto, valor, CATS, TIPO, FORMAS});
 })();
