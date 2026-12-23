@@ -1,7 +1,7 @@
 // Login com Google, criação da planilha modelo e leitura/gravação na planilha da pessoa.
 // Usa só a permissão "drive.file": o app enxerga apenas a planilha que ele mesmo criou.
 window.G = (function () {
-  const SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  const SCOPE = 'openid email https://www.googleapis.com/auth/drive.file';
   const SHEETS = 'https://sheets.googleapis.com/v4/spreadsheets';
   const DRIVE = 'https://www.googleapis.com/drive/v3/files';
 
@@ -24,40 +24,49 @@ window.G = (function () {
   ];
 
   let token = null; let expira = 0; let planilha = null; let abasInfo = {};
-  try { const t = JSON.parse(sessionStorage.getItem('pf-token') || 'null'); if (t && t.expira > Date.now() + 60000) { token = t.token; expira = t.expira; } } catch (e) {}
+  // O acesso fica guardado no aparelho até vencer (o Google dá 1 hora); o e-mail fica para o "Continuar" com um toque.
+  try { const t = JSON.parse(localStorage.getItem('pf-token') || 'null'); if (t && t.expira > Date.now() + 60000) { token = t.token; expira = t.expira; } } catch (e) {}
+  let email = null; try { email = localStorage.getItem('pf-email'); } catch (e) {}
 
   function cfg() { return window.PAINEL_CONFIG || {}; }
   function configurado() { return !!cfg().clientId && !/COLE_AQUI/.test(cfg().clientId); }
   function logado() { return !!token && expira > Date.now() + 60000; }
 
-  // Abre a janela do Google para entrar. Precisa ser chamado a partir de um clique.
-  function entrar() {
+  // Abre a janela do Google. Com "silencioso", usa a conta já escolhida antes e fecha sozinha.
+  function entrar(silencioso) {
     return new Promise((ok, falha) => {
       if (!window.google || !google.accounts || !google.accounts.oauth2) { falha(new Error('O login do Google ainda não carregou. Tente de novo em alguns segundos.')); return; }
-      const cli = google.accounts.oauth2.initTokenClient({
+      const conf = {
         client_id: cfg().clientId,
         scope: SCOPE,
-        callback: (r) => {
+        callback: async (r) => {
           if (r.error) { falha(new Error(r.error_description || r.error)); return; }
           token = r.access_token; expira = Date.now() + (Number(r.expires_in) || 3600) * 1000;
-          try { sessionStorage.setItem('pf-token', JSON.stringify({token, expira})); } catch (e) {}
+          try { localStorage.setItem('pf-token', JSON.stringify({token, expira})); } catch (e) {}
+          try {
+            const u = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {headers: {Authorization: 'Bearer ' + token}}).then((x) => x.json());
+            if (u && u.email) { email = u.email; localStorage.setItem('pf-email', email); }
+          } catch (e) {}
           ok();
         },
-        error_callback: (e) => falha(new Error(e && e.type === 'popup_closed' ? 'A janela do Google foi fechada.' : 'Não foi possível entrar com o Google.')),
-      });
-      cli.requestAccessToken();
+        error_callback: (e) => falha(new Error(e && e.type === 'popup_closed' ? 'A janela do Google foi fechada.' : e && e.type === 'popup_failed_to_open' ? 'bloqueado' : 'Não foi possível entrar com o Google.')),
+      };
+      if (email) conf.hint = email;
+      const cli = google.accounts.oauth2.initTokenClient(conf);
+      cli.requestAccessToken(silencioso && email ? {prompt: ''} : {});
     });
   }
   function sair() {
     try { if (token && google.accounts.oauth2.revoke) google.accounts.oauth2.revoke(token, () => {}); } catch (e) {}
-    token = null; expira = 0; planilha = null;
-    try { sessionStorage.removeItem('pf-token'); } catch (e) {}
+    token = null; expira = 0; planilha = null; email = null;
+    try { localStorage.removeItem('pf-token'); localStorage.removeItem('pf-email'); sessionStorage.removeItem('pf-token'); } catch (e) {}
   }
+  const lembrado = () => email;
 
   async function api(url, opt) {
     if (!logado()) { const e = new Error('Sessão expirou. Entre de novo.'); e.sessao = true; throw e; }
     const r = await fetch(url, Object.assign({}, opt, {headers: Object.assign({'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json'}, (opt && opt.headers) || {})}));
-    if (r.status === 401) { sair(); const e = new Error('Sessão expirou. Entre de novo.'); e.sessao = true; throw e; }
+    if (r.status === 401) { token = null; expira = 0; try { localStorage.removeItem('pf-token'); } catch (x) {} const e = new Error('Sessão expirou. Toque em Continuar.'); e.sessao = true; throw e; }
     const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error((j.error && j.error.message) || ('Erro ' + r.status)); e.status = r.status; throw e; }
     return j;
@@ -195,5 +204,5 @@ window.G = (function () {
     return j.webViewLink || ('https://drive.google.com/file/d/' + j.id + '/view');
   }
 
-  return {acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
+  return {lembrado, acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
 })();

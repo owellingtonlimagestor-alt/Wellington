@@ -346,10 +346,19 @@
   function telaLogin(msg) {
     mostrar('login');
     const e = $('#fz-login-err'); e.textContent = msg || ''; e.hidden = !msg;
+    const em = G.lembrado && G.lembrado();
+    $('#fz-entrar').querySelector('span').textContent = em ? 'Continuar' : 'Entrar com Google';
+    const q = $('#fz-quem'); if (q) { q.hidden = !em; q.querySelector('b').textContent = em || ''; }
+    document.querySelectorAll('.fz-so-novo').forEach((x) => { x.hidden = !!em; });
   }
   async function iniciar() {
     if (!G.configurado()) { telaLogin('Este app ainda não foi configurado: falta o "Client ID" do Google no arquivo config.js (veja o README).'); $('#fz-entrar').disabled = true; return; }
-    if (!G.logado()) { telaLogin(); return; }
+    if (!G.logado()) {
+      telaLogin();
+      // Quem já entrou antes: tenta renovar sozinho (o navegador às vezes bloqueia; aí basta tocar em Continuar).
+      if (G.lembrado && G.lembrado() && !iniciar.tentou) { iniciar.tentou = true; G.entrar(true).then(iniciar).catch(() => {}); }
+      return;
+    }
     try {
       msgCarr('Preparando sua planilha… Na primeira vez ela é criada no seu Google Drive.');
       const p = await G.abrirPlanilha();
@@ -363,8 +372,10 @@
     }
   }
   $('#fz-entrar').addEventListener('click', async () => {
-    try { await G.entrar(); iniciar(); } catch (e) { telaLogin(e.message); }
+    try { await G.entrar(!!(G.lembrado && G.lembrado())); iniciar(); } catch (e) { telaLogin(e.message === 'bloqueado' ? 'O navegador bloqueou a janela do Google. Toque de novo.' : e.message); }
   });
+  const outra = $('#fz-outra');
+  if (outra) outra.addEventListener('click', () => { G.sair(); telaLogin(); });
   $('#fz-sair').addEventListener('click', () => { G.sair(); telaLogin(); });
   $('#fz-atualizar').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.classList.add('fz-girando'); await recarregar(); b.disabled = false; b.classList.remove('fz-girando'); aviso('✓ Atualizado'); });
   $('#fz-mais').addEventListener('click', menu);
