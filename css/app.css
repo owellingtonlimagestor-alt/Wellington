@@ -273,5 +273,10 @@ body.fz-trava { overflow: hidden; }
 .fz-logo-img { border-radius: 22px; box-shadow: 0 12px 32px rgba(245,185,46,.18); }
 .fz-slogan { color: #F5B92E !important; font-weight: 600; margin-top: -2px; }
 .fz-tela h1 span, .fz-title span { color: #F5B92E; }
-.fz-title { display: flex; align-items: center; gap: 10px; }
+.fz-title { display: flex; align-items: center; gap: 0; white-space: pre; }
+.fz-title-ico { margin-right: 10px; }
 .fz-title-ico { border-radius: 8px; }
+
+.fz-md-nav { display: inline-flex; align-items: center; gap: 6px; }
+.fz-md-b1 { background: rgba(250,204,21,.12); border: 1px solid rgba(250,204,21,.35); color: #FACC15; width: 30px; height: 30px; border-radius: 8px; font-size: 18px; line-height: 1; cursor: pointer; }
+.fz-md-hoje { background: none; border: 0; color: #38BDF8; font-size: 12px; cursor: pointer; text-decoration: underline; }
