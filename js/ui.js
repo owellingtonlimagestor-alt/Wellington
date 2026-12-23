@@ -70,7 +70,15 @@
     const p = linha('periodo');
     if (!p) { el.textContent = '—'; return; }
     const nomes = {dia: 'Dia', semana: 'Semana', mes: 'Mês', ano: 'Ano', perso: 'Personalizado'};
-    el.textContent = p.inicio === p.fim ? nomes[p.tipo] + ': ' + dt(p.inicio) : nomes[p.tipo] + ': ' + dt(p.inicio) + ' a ' + dt(p.fim);
+    const MC = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+    const d1 = new Date(p.inicio + 'T12:00:00'); const d2 = new Date(p.fim + 'T12:00:00');
+    const curto = (d) => d.getDate() + ' ' + MC[d.getMonth()].slice(0, 3);
+    let t;
+    if (p.tipo === 'mes') t = MC[d1.getMonth()].replace(/^./, (c) => c.toUpperCase()) + ' ' + d1.getFullYear();
+    else if (p.tipo === 'ano') t = 'Ano de ' + d1.getFullYear();
+    else if (p.tipo === 'dia') t = curto(d1) + ' ' + d1.getFullYear();
+    else t = curto(d1) + ' a ' + curto(d2) + (d2.getFullYear() !== new Date().getFullYear() ? ' ' + d2.getFullYear() : '');
+    el.textContent = t; void nomes;
   });
 
   // ---------- Cartões de resumo ----------
@@ -279,6 +287,19 @@
         if (c.cls) td.className = typeof c.cls === 'function' ? c.cls(v, r) : c.cls;
         tr.appendChild(td);
       });
+      // No celular: título e valor na primeira linha; o resto numa linha pequena embaixo.
+      const tds = [...tr.children];
+      const principal = tds.find((t, i) => i > 0 && /\bfz-num\b/.test(t.className));
+      if (principal) principal.classList.add('fz-main');
+      const sub = document.createElement('td'); sub.className = 'fz-msub';
+      tds.forEach((t, i) => {
+        if (i === 0 || t === principal || !t.textContent.trim()) return;
+        const sp = document.createElement('span'); sp.textContent = t.textContent;
+        if (/fz-pill/.test(t.className)) sp.className = 'fz-mpill ' + t.className.replace(/fz-pill|fz-num/g, '').trim();
+        else if (/fz-neg-t|fz-pos-t/.test(t.className)) sp.className = (t.className.match(/fz-(neg|pos)-t/) || [''])[0];
+        sub.appendChild(sp);
+      });
+      tr.appendChild(sub);
       if (opt && opt.acoes) {
         const td = document.createElement('td'); td.className = 'fz-acoes'; td.setAttribute('data-label', '');
         opt.acoes(r).forEach((a) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fz-acao' + (a.cls ? ' ' + a.cls : ''); b.textContent = a.txt; b.title = a.title || a.txt; b.addEventListener('click', (ev) => { ev.stopPropagation(); a.fn(r, b); }); td.appendChild(b); });
@@ -794,15 +815,15 @@
     if (!pags.some((p) => p.id === alvo)) return;
     pags.forEach((p) => { p.hidden = p.id !== alvo; });
     document.querySelectorAll('.fz-tab').forEach((t) => {
-      const on = t.getAttribute('data-page') === alvo;
+      const pgT = t.getAttribute('data-page');
+      const on = pgT === alvo || ((alvo === 'pg-compras' || alvo === 'pg-reuniao') && pgT === 'pg-mais');
       t.classList.toggle('fz-on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    document.querySelectorAll('.fz-bar-per').forEach((b) => { b.hidden = alvo === 'pg-reuniao'; });
-    const topo = document.getElementById('topo');
-    if (topo && topo.getBoundingClientRect().top < 0) topo.scrollIntoView({block: 'start'});
+    document.querySelectorAll('.fz-bar-per').forEach((b) => { b.hidden = !(alvo === 'pg-gastos' || alvo === 'pg-compras'); });
+    window.scrollTo(0, 0);
     dash.setParams({aba: alvo});
   };
-  document.querySelectorAll('.fz-tab, [data-goto]').forEach((b) => b.addEventListener('click', () => abrir(b.getAttribute('data-page') || b.getAttribute('data-goto'))));
+  document.querySelectorAll('.fz-tab, [data-goto]').forEach((b) => b.addEventListener('click', () => { const sub = b.getAttribute('data-sub-ir'); const alvo = b.getAttribute('data-page') || b.getAttribute('data-goto'); if (sub) { const q = {}; q['sub_' + alvo] = sub; dash.setParams(q); } abrir(alvo); }));
   if (params().aba) abrir(params().aba);
   window.UIH = {tabela, brl, dt, dtc, sit, porVenc, porPrev, linha, vazio, mk, num, abrir};
 })();

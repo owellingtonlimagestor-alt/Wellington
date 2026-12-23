@@ -202,7 +202,9 @@
   const menu = () => {
     const g = mk('div', 'fz-m-grid');
     const extras = (window.FZ && window.FZ.extras) || [];
+    g.appendChild(mk('div', 'fz-m-sub', 'Ler sozinho'));
     extras.forEach((x) => { const b = mk('button', 'fz-m-op fz-m-dest'); b.type = 'button'; b.append(mk('span', 'fz-m-ico', x.ico), mk('span', null, x.tit)); b.onclick = () => { fechar(); x.acao(); }; g.appendChild(b); });
+    g.appendChild(mk('div', 'fz-m-sub', 'Digitar'));
     MENU.forEach((k) => { const b = mk('button', 'fz-m-op'); b.type = 'button'; b.append(mk('span', 'fz-m-ico', FORMS[k].ico), mk('span', null, FORMS[k].tit)); b.onclick = () => formulario(k); g.appendChild(b); });
     abrirModal('O que você quer lançar?', [g]);
   };
@@ -297,7 +299,7 @@
     const p = linha('periodo');
     H.tabela(el, 'despesas', (r) => p && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= p.inicio && r['Data para análise'] <= p.fim, [
       {k: 'Descrição', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Quem pagou', cls: 'fz-mut'}, {k: 'Valor', f: brl, cls: 'fz-num fz-neg-t'},
-    ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])) || b._linha - a._linha, max: 30, vazio: 'Nenhum gasto no período. Toque em + para lançar.', acoes: () => [apagarAcao('despesas', (x) => x['Descrição'] + ' ' + brl(x.Valor))]});
+    ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])) || b._linha - a._linha, max: 500, vazio: 'Nenhum gasto no período.', acoes: () => [apagarAcao('despesas', (x) => x['Descrição'] + ' ' + brl(x.Valor))]});
   });
   dash.draw('t_recebidas', (el) => {
     const p = linha('periodo');
@@ -306,7 +308,7 @@
     ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])), vazio: 'Nada recebido neste período.', acoes: () => [apagarAcao('receitas', (x) => x.Origem + ' ' + brl(x['Valor líquido recebido']))]});
   });
   dash.draw('t_fixas', (el) => H.tabela(el, 'fixas', (r) => r.Conta, [
-    {k: 'Conta'}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Dia de vencimento', f: (v) => (v ? 'dia ' + v : ''), cls: num}, {k: 'Valor', f: brl, cls: num},
+    {k: 'Conta'}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Valor', f: brl, cls: num}, {k: 'Dia de vencimento', f: (v) => (v ? 'vence dia ' + v : ''), cls: 'fz-mut'},
   ], {vazio: 'Nenhuma conta fixa cadastrada.', acoes: () => [apagarAcao('fixas', (x) => x.Conta)]}));
   dash.draw('t_dividas', (el) => H.tabela(el, 'dividas', (r) => r.Credor, [
     {k: 'Credor', cls: 'fz-desc'}, {k: 'Titular'}, {k: 'Saldo devedor', f: (v) => (v == null ? 'a levantar' : brl(v)), cls: num},
@@ -324,6 +326,7 @@
   dash.draw('boas_vindas', (el) => {
     const vazia = !rows('despesas').length && !rows('receitas').length && !rows('saldos').length && !rows('pagar').length;
     el.hidden = !vazia;
+    document.querySelectorAll('.fz-hero').forEach((h) => { h.hidden = vazia; });
     if (!vazia) return;
     const passos = [['saldo', '1. Cadastre o saldo de cada conta', 'Banco, carteira digital, vale-alimentação.'], ['pagar', '2. Lance as contas do mês', 'Aluguel, energia, internet, parcelas.'], ['receita', '3. Lance o que entrou', 'Salário, renda extra.'], ['gasto', '4. A cada gasto, lance aqui', 'Leva 10 segundos.']];
     const g = mk('div', 'fz-bv-l');
@@ -350,7 +353,7 @@
     try {
       msgCarr('Preparando sua planilha… Na primeira vez ela é criada no seu Google Drive.');
       const p = await G.abrirPlanilha();
-      document.querySelectorAll('.fz-planilha').forEach((a) => { a.textContent = p.nome + ' ↗'; a.href = p.url; });
+      document.querySelectorAll('.fz-planilha').forEach((a) => { a.textContent = p.nome; }); document.querySelectorAll('.fz-planilha-link').forEach((a) => { a.href = p.url; });
       msgCarr('Lendo seus lançamentos…');
       dash.carregar(await G.lerTudo());
       mostrar('app');
@@ -363,7 +366,7 @@
     try { await G.entrar(); iniciar(); } catch (e) { telaLogin(e.message); }
   });
   $('#fz-sair').addEventListener('click', () => { G.sair(); telaLogin(); });
-  $('#fz-atualizar').addEventListener('click', async (e) => { e.target.disabled = true; await recarregar(); e.target.disabled = false; aviso('✓ Atualizado'); });
+  $('#fz-atualizar').addEventListener('click', async (e) => { const b = e.currentTarget; b.disabled = true; b.classList.add('fz-girando'); await recarregar(); b.disabled = false; b.classList.remove('fz-girando'); aviso('✓ Atualizado'); });
   $('#fz-mais').addEventListener('click', menu);
   window.addEventListener('load', iniciar);
   window.FZ = Object.assign(window.FZ || {}, {formulario, menu, recarregar, abrirModal, fechar, aviso, rows, proxId, paraPlanilha, texto, valor, CATS, TIPO, FORMAS});

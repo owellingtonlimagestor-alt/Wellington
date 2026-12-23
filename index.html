@@ -40,103 +40,65 @@
   </div>
 </div>
 <div class="fz" id="topo" hidden>
-  <div class="fz-head">
-    <div>
-      <h1 class="fz-title"><img src="icon.svg" alt="" width="30" height="30" class="fz-title-ico">Mordomo <span>Fiel</span></h1>
-      <p class="fz-lead"><a class="fz-planilha" target="_blank" rel="noopener" href="#"></a></p>
+  <header class="fz-top">
+    <div class="fz-brand">
+      <img src="icon.svg" alt="" width="36" height="36">
+      <div><div class="fz-brand-n">Mordomo <span>Fiel</span></div><div class="fz-saud" data-draw="saudacao"></div></div>
     </div>
-    <div class="fz-head-b">
-      <button type="button" class="fz-link fz-instalar" hidden>📲 Instalar</button>
-      <button type="button" class="fz-link" id="fz-atualizar">↻ Atualizar</button>
-      <button type="button" class="fz-link fz-link-mut" id="fz-sair">Sair</button>
-    </div>
-  </div>
+    <button type="button" class="fz-icone" id="fz-atualizar" aria-label="Atualizar os números"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+  </header>
 
-  <nav class="fz-tabs" role="tablist" aria-label="Partes do painel">
-    <button type="button" class="fz-tab fz-on" role="tab" aria-selected="true" data-page="pg-inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
-    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Gastos</span></button>
-    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-contas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Pagar</span></button>
-    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-receber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg><span>Receber</span></button>
-    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-compras"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><span>Compras</span></button>
-    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-reuniao"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 5"/></svg><span>Reunião</span></button>
-  </nav>
-
-  <div class="fz-bar-per" id="periodo">
-    <div class="fz-chips" role="group" aria-label="Tipo de período">
-      <button type="button" class="fz-chip" data-tipo="dia">Dia</button>
-      <button type="button" class="fz-chip" data-tipo="semana">Semana</button>
-      <button type="button" class="fz-chip fz-on" data-tipo="mes">Mês</button>
-      <button type="button" class="fz-chip" data-tipo="ano">Ano</button>
-      <button type="button" class="fz-chip" data-tipo="perso">Escolher datas</button>
+  <div class="fz-bar-per" id="periodo" hidden>
+    <button type="button" class="fz-ibtn fz-nav-per" data-passo="-1" aria-label="Período anterior">‹</button>
+    <button type="button" class="fz-per-btn" id="fz-per-abrir" aria-expanded="false"><span data-draw="periodo_txt">—</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+    <button type="button" class="fz-ibtn fz-nav-per" data-passo="1" aria-label="Próximo período">›</button>
+    <div class="fz-per-painel" id="fz-per-painel" hidden>
+      <div class="fz-chips" role="group" aria-label="Tipo de período">
+        <button type="button" class="fz-chip" data-tipo="dia">Dia</button>
+        <button type="button" class="fz-chip" data-tipo="semana">Semana</button>
+        <button type="button" class="fz-chip fz-on" data-tipo="mes">Mês</button>
+        <button type="button" class="fz-chip" data-tipo="ano">Ano</button>
+        <button type="button" class="fz-chip" data-tipo="perso">Escolher datas</button>
+      </div>
+      <div class="fz-per-ctl fz-so-ref">
+        <input type="date" class="fz-ref" min="2020-01-01" max="2035-12-31" aria-label="Data de referência">
+        <button type="button" class="fz-ibtn fz-hoje">Hoje</button>
+      </div>
+      <div class="fz-per-ctl fz-so-perso" hidden>
+        <input type="date" class="fz-de" min="2020-01-01" max="2035-12-31" aria-label="Início">
+        <span class="fz-mut">até</span>
+        <input type="date" class="fz-ate" min="2020-01-01" max="2035-12-31" aria-label="Fim">
+      </div>
     </div>
-    <div class="fz-per-ctl fz-so-ref">
-      <button type="button" class="fz-ibtn fz-nav-per" data-passo="-1" aria-label="Período anterior">◀</button>
-      <input type="date" class="fz-ref" min="2020-01-01" max="2035-12-31" aria-label="Data de referência">
-      <button type="button" class="fz-ibtn fz-nav-per" data-passo="1" aria-label="Próximo período">▶</button>
-      <button type="button" class="fz-ibtn fz-hoje">Hoje</button>
-    </div>
-    <div class="fz-per-ctl fz-so-perso" hidden>
-      <span class="fz-mut">de</span><input type="date" class="fz-de" min="2020-01-01" max="2035-12-31" aria-label="Início">
-      <span class="fz-mut">até</span><input type="date" class="fz-ate" min="2020-01-01" max="2035-12-31" aria-label="Fim">
-    </div>
-    <div class="fz-per-txt" data-draw="periodo_txt">—</div>
   </div>
 
   <!-- ============ INÍCIO ============ -->
-  <div class="fz-page" id="pg-inicio" role="tabpanel">
-    <section class="fz-med" data-draw="medit" hidden></section>
+  <main class="fz-page" id="pg-inicio" role="tabpanel">
     <section class="fz-sec fz-bv" data-draw="boas_vindas" hidden></section>
 
-    <div class="fz-grid4">
-      <div class="fz-card" style="--acc:#2DD4BF">
-        <div class="fz-k-l">Saldo em conta</div>
-        <div class="fz-k-v" data-draw="k_saldo">—</div>
-        <div class="fz-sub"><b data-draw="k_cs">—</b> de <b data-draw="k_c">—</b> contas informadas · vale-alimentação: <b data-draw="k_vale">—</b></div>
+    <section class="fz-hero">
+      <div class="fz-hero-l">Saldo nas contas</div>
+      <div class="fz-hero-v" data-draw="i_saldo">—</div>
+      <div class="fz-hero-s" data-draw="i_saldo_sub"></div>
+      <div class="fz-mini3">
+        <button type="button" class="fz-mini" data-goto="pg-gastos"><span>Gastos do mês</span><b class="fz-neg-t" data-draw="i_gastos">—</b></button>
+        <button type="button" class="fz-mini" data-goto="pg-contas" data-sub-ir="pagar"><span>A pagar</span><b class="fz-warn-t" data-draw="i_pagar">—</b></button>
+        <button type="button" class="fz-mini" data-goto="pg-contas" data-sub-ir="previsao"><span>Sobra prevista</span><b data-draw="i_sobra">—</b></button>
       </div>
-      <div class="fz-card" style="--acc:#22C55E">
-        <div class="fz-k-l">Entrou no período</div>
-        <div class="fz-k-v" data-draw="k_rec">—</div>
-        <div class="fz-sub"><b data-draw="k_nrec">—</b> recebimento(s) · <b data-draw="k_res">—</b> de resultado</div>
-      </div>
-      <div class="fz-card" style="--acc:#F43F5E">
-        <div class="fz-k-l">Gastos no período</div>
-        <div class="fz-k-v" data-draw="k_des">—</div>
-        <div class="fz-sub"><b data-draw="k_pctg">—</b> da receita</div>
-        <div class="fz-bar" data-draw="bar_gasto"></div>
-      </div>
-      <div class="fz-card" style="--acc:#F59E0B">
-        <div class="fz-k-l">Contas a pagar</div>
-        <div class="fz-k-v" data-draw="k_pagar">—</div>
-        <div class="fz-sub"><b data-draw="k_npagar">—</b> até o fim do período · <b data-draw="k_venc">—</b> vencidas</div>
-      </div>
-      <div class="fz-card fz-card-link" style="--acc:#22C55E" role="button" tabindex="0" data-goto="pg-receber">
-        <div class="fz-k-l">A receber</div>
-        <div class="fz-k-v" data-draw="k_receber">—</div>
-        <div class="fz-sub" data-draw="ini_rec_prox"></div>
-      </div>
-      <div class="fz-card" style="--acc:#38BDF8">
-        <div class="fz-k-l">Sobra prevista</div>
-        <div class="fz-k-v" data-draw="pv_fim">—</div>
-        <div class="fz-sub" data-draw="pv_fimtxt"></div>
-      </div>
-    </div>
+      <div class="fz-hero-al" data-draw="i_alerta"></div>
+    </section>
 
-    <div class="fz-card" style="--acc:#F59E0B; margin-bottom:12px">
-      <div class="fz-k-l">Momento mais apertado da previsão</div>
-      <div class="fz-k-v" data-draw="pv_min">—</div>
-      <div class="fz-sub" data-draw="pv_mintxt"></div>
-    </div>
+    <section class="fz-atalhos" aria-label="Lançar">
+      <button type="button" data-atalho="foto"><span>📷</span>Foto</button>
+      <button type="button" data-atalho="gasto"><span>💸</span>Gasto</button>
+      <button type="button" data-atalho="arquivo"><span>📄</span>Arquivo</button>
+      <button type="button" data-atalho="whats"><span>💬</span>WhatsApp</button>
+    </section>
 
-    <div class="fz-card" style="--acc:#2DD4BF; margin-bottom:12px">
-      <div class="fz-k-l">Reserva de emergência</div>
-      <div data-draw="ini_reserva">—</div>
-    </div>
+    <section class="fz-med" data-draw="medit" hidden></section>
 
     <section class="fz-sec">
-      <div class="fz-sec-top">
-        <div><h2>Contas dos próximos dias</h2><p class="fz-hint">Vencidas e as que vencem nos próximos 10 dias.</p></div>
-        <button type="button" class="fz-link" data-goto="pg-contas">Ver todas</button>
-      </div>
+      <div class="fz-sec-top"><h2>Próximas contas</h2><button type="button" class="fz-link" data-goto="pg-contas" data-sub-ir="pagar">Ver todas</button></div>
       <div class="fz-tw"><table>
         <thead><tr><th>Conta</th><th>Vence</th><th class="fz-num">Valor</th><th>Situação</th></tr></thead>
         <tbody data-draw="ini_contas"></tbody>
@@ -144,239 +106,253 @@
     </section>
 
     <section class="fz-sec">
-      <div class="fz-sec-top">
-        <div><h2>Últimos gastos</h2><p class="fz-hint">Os mais recentes do período.</p></div>
-        <button type="button" class="fz-link" data-goto="pg-gastos">Ver gastos</button>
-      </div>
+      <div class="fz-sec-top"><h2>Últimos gastos</h2><button type="button" class="fz-link" data-goto="pg-gastos" data-sub-ir="lista">Ver todos</button></div>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Gasto</th><th>Data</th><th>Categoria</th><th class="fz-num">Valor</th></tr></thead>
+        <tbody data-draw="i_ultimos"></tbody>
+      </table></div>
+    </section>
+
+    <section class="fz-sec fz-sec-res">
+      <div class="fz-sec-top"><h2>Reserva de emergência</h2></div>
+      <div data-draw="ini_reserva">—</div>
+    </section>
+  </main>
+
+  <!-- ============ GASTOS ============ -->
+  <main class="fz-page" id="pg-gastos" role="tabpanel" hidden>
+    <div class="fz-trio">
+      <div><span>Entrou</span><b class="fz-pos-t" data-draw="k_rec">—</b></div>
+      <div><span>Gastou</span><b class="fz-neg-t" data-draw="k_des">—</b></div>
+      <div><span>Sobrou</span><b data-draw="k_res">—</b></div>
+    </div>
+    <div class="fz-bar fz-bar-trio" data-draw="bar_gasto"></div>
+
+    <nav class="fz-seg" data-seg="pg-gastos" aria-label="Partes dos gastos">
+      <button type="button" data-sub="cat">Categorias</button>
+      <button type="button" data-sub="lista">Lista</button>
+      <button type="button" data-sub="comp">Comparar</button>
+      <button type="button" data-sub="graf">Gráficos</button>
+      <button type="button" data-sub="det">Detalhes</button>
+    </nav>
+
+    <section class="fz-sec" data-sub-de="pg-gastos" data-sub="cat">
+      <h2>Para onde foi o dinheiro</h2>
+      <div class="fz-chart-s" data-draw="g_cat">—</div>
+    </section>
+    <section class="fz-sec" data-sub-de="pg-gastos" data-sub="lista" hidden>
+      <h2>Todos os gastos do período</h2>
       <div class="fz-tw"><table>
         <thead><tr><th>Gasto</th><th>Data</th><th>Categoria</th><th>Quem</th><th class="fz-num">Valor</th><th></th></tr></thead>
         <tbody data-draw="t_ult"></tbody>
       </table></div>
     </section>
-  </div>
-
-  <!-- ============ GASTOS ============ -->
-  <div class="fz-page" id="pg-gastos" role="tabpanel" hidden>
-    <div class="fz-grid6">
-      <div class="fz-card" style="--acc:#22C55E"><div class="fz-k-l">Receitas</div><div class="fz-k-s" data-draw="k_rec">—</div><div class="fz-sub"><b data-draw="k_nrec">—</b> recebimento(s)</div></div>
-      <div class="fz-card" style="--acc:#F43F5E"><div class="fz-k-l">Despesas</div><div class="fz-k-s" data-draw="k_des">—</div><div class="fz-sub"><b data-draw="k_ndes">—</b> lançamentos</div></div>
-      <div class="fz-card" style="--acc:#38BDF8"><div class="fz-k-l">Resultado</div><div class="fz-k-s" data-draw="k_res">—</div><div class="fz-sub" data-draw="res_txt">—</div></div>
-      <div class="fz-card" style="--acc:#818CF8"><div class="fz-k-l">Dízimo devolvido</div><div class="fz-k-s" data-draw="k_dzp">—</div><div class="fz-sub">10% do salário que entrou: <b data-draw="k_dzd">—</b> (salários: <b data-draw="k_sal">—</b>). Com ofertas: <b data-draw="k_diz">—</b></div></div>
-      <div class="fz-card" style="--acc:#2DD4BF"><div class="fz-k-l">Essencial + necessário</div><div class="fz-k-s" data-draw="k_ess">—</div><div class="fz-sub">das despesas</div></div>
-      <div class="fz-card" style="--acc:#A78BFA"><div class="fz-k-l">Pago em cartão</div><div class="fz-k-s" data-draw="k_cartao">—</div><div class="fz-sub"><b data-draw="k_pctc">—</b> da receita</div></div>
-    </div>
-
-    <section class="fz-sec">
-      <h2>Para onde foi o dinheiro</h2>
-      <p class="fz-hint">Gastos do período por categoria, do maior para o menor, com a parte de cada uma no total.</p>
-      <div class="fz-chart-s" data-draw="g_cat">—</div>
-    </section>
-
-    <section class="fz-sec">
+    <section class="fz-sec" data-sub-de="pg-gastos" data-sub="comp" hidden>
       <h2>Este mês × mês passado</h2>
-      <p class="fz-hint">Gasto por categoria no mês do período escolhido e no mês anterior. Se o mês ainda não acabou, compara os mesmos dias. ▲ vermelho: gastou mais. ▼ verde: gastou menos.</p>
+      <p class="fz-hint">▲ vermelho: gastou mais. ▼ verde: gastou menos. Se o mês não acabou, compara os mesmos dias.</p>
       <div data-draw="g_catmes">—</div>
     </section>
-
-    <div class="fz-row">
+    <div data-sub-de="pg-gastos" data-sub="graf" hidden>
       <section class="fz-sec">
-        <h2>Alimentação</h2>
-        <p class="fz-hint">Supermercado, lanches, refeições fora e água.</p>
-        <div class="fz-chart-s" data-draw="g_alim">—</div>
-      </section>
-      <section class="fz-sec">
-        <h2>Transporte</h2>
-        <p class="fz-hint">Ônibus, aplicativo, combustível e entregas.</p>
-        <div class="fz-chart-s" data-draw="g_transp">—</div>
-      </section>
-    </div>
-
-    <div class="fz-row">
-      <section class="fz-sec">
-        <h2>Tipo de gasto</h2>
-        <p class="fz-hint">Essencial e necessário não dá para cortar; discricionário dá para ajustar.</p>
-        <div class="fz-chart-s" data-draw="g_tipos">—</div>
-      </section>
-      <section class="fz-sec">
-        <h2>Quem pagou</h2>
-        <p class="fz-hint">De quem saiu o dinheiro.</p>
-        <div class="fz-chart-s" data-draw="g_pessoas">—</div>
-      </section>
-    </div>
-
-    <div class="fz-row">
-      <section class="fz-sec">
-        <h2>Gasto acumulado no período</h2>
-        <p class="fz-hint">Linha: total gasto até cada dia. Barras claras: gasto de cada dia.</p>
+        <h2>Gasto acumulado</h2>
+        <p class="fz-hint">Linha: total até cada dia. Barras: gasto de cada dia.</p>
         <div class="fz-chart" data-draw="g_diario">—</div>
       </section>
       <section class="fz-sec">
-        <h2>Receitas x despesas, mês a mês</h2>
-        <p class="fz-hint">Verde: receitas recebidas. Vermelho: despesas.</p>
+        <h2>Mês a mês</h2>
+        <p class="fz-hint">Verde: entrou. Vermelho: gastou.</p>
         <div class="fz-chart" data-draw="g_mensal">—</div>
       </section>
     </div>
-  </div>
+    <div data-sub-de="pg-gastos" data-sub="det" hidden>
+      <div class="fz-grid4">
+        <div class="fz-card" style="--acc:#818CF8"><div class="fz-k-l">Dízimo devolvido</div><div class="fz-k-s" data-draw="k_dzp">—</div><div class="fz-sub">10% dos salários: <b data-draw="k_dzd">—</b></div></div>
+        <div class="fz-card" style="--acc:#2DD4BF"><div class="fz-k-l">Essencial</div><div class="fz-k-s" data-draw="k_ess">—</div><div class="fz-sub">dos gastos</div></div>
+        <div class="fz-card" style="--acc:#A78BFA"><div class="fz-k-l">No cartão</div><div class="fz-k-s" data-draw="k_cartao">—</div><div class="fz-sub"><b data-draw="k_pctc">—</b> da renda</div></div>
+        <div class="fz-card" style="--acc:#F59E0B"><div class="fz-k-l">Lançamentos</div><div class="fz-k-s" data-draw="k_ndes">—</div><div class="fz-sub">gastos no período</div></div>
+      </div>
+      <section class="fz-sec"><h2>Alimentação</h2><div class="fz-chart-s" data-draw="g_alim">—</div></section>
+      <section class="fz-sec"><h2>Transporte</h2><div class="fz-chart-s" data-draw="g_transp">—</div></section>
+      <section class="fz-sec"><h2>Tipo de gasto</h2><p class="fz-hint">Essencial não dá para cortar; discricionário dá para ajustar.</p><div class="fz-chart-s" data-draw="g_tipos">—</div></section>
+      <section class="fz-sec"><h2>Quem pagou</h2><div class="fz-chart-s" data-draw="g_pessoas">—</div></section>
+    </div>
+  </main>
 
-  <!-- ============ PAGAR ============ -->
-  <div class="fz-page" id="pg-contas" role="tabpanel" hidden>
-    <section class="fz-sec">
-      <h2>Contas a pagar</h2>
-      <p class="fz-hint">Tudo o que está em aberto, da mais antiga para a mais nova.</p>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Conta</th><th>Vence</th><th>Descrição</th><th class="fz-num">Valor</th><th>Situação</th><th></th></tr></thead>
-        <tbody data-draw="t_pagar"></tbody>
-      </table></div>
-    </section>
+  <!-- ============ CONTAS ============ -->
+  <main class="fz-page" id="pg-contas" role="tabpanel" hidden>
+    <nav class="fz-seg" data-seg="pg-contas" aria-label="Partes das contas">
+      <button type="button" data-sub="pagar">A pagar</button>
+      <button type="button" data-sub="receber">A receber</button>
+      <button type="button" data-sub="previsao">Previsão</button>
+      <button type="button" data-sub="bancos">Bancos</button>
+      <button type="button" data-sub="dividas">Dívidas</button>
+    </nav>
 
-    <section class="fz-sec">
-      <h2>Previsão de caixa</h2>
-      <p class="fz-hint">Montada sozinha: saldo das contas hoje, mais o que vai entrar, menos as contas em aberto, em ordem de data. Abaixo de R$ 100 fica vermelho (linha tracejada).</p>
-      <div class="fz-chart" data-draw="g_prev" style="min-height:220px">—</div>
-      <div class="fz-h3">Entradas e saídas</div>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Item</th><th>Data</th><th class="fz-num">Valor</th><th class="fz-num">Saldo depois</th><th>Situação</th></tr></thead>
-        <tbody data-draw="t_prev"></tbody>
-      </table></div>
-    </section>
+    <div data-sub-de="pg-contas" data-sub="pagar">
+      <div class="fz-trio fz-trio2">
+        <div><span>Em aberto</span><b class="fz-warn-t" data-draw="c_aberto">—</b></div>
+        <div><span>Vencidas</span><b data-draw="c_vencidas">—</b></div>
+      </div>
+      <section class="fz-sec">
+        <h2>Contas a pagar</h2>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Conta</th><th>Vence</th><th>Descrição</th><th class="fz-num">Valor</th><th>Situação</th><th></th></tr></thead>
+          <tbody data-draw="t_pagar"></tbody>
+        </table></div>
+      </section>
+      <section class="fz-sec">
+        <h2>Contas fixas do mês</h2>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Conta</th><th>Categoria</th><th class="fz-num">Valor</th><th>Vence</th><th></th></tr></thead>
+          <tbody data-draw="t_fixas"></tbody>
+        </table></div>
+      </section>
+    </div>
 
-    <div class="fz-row">
+    <div data-sub-de="pg-contas" data-sub="receber" hidden>
+      <div class="fz-trio fz-trio2">
+        <div><span>Vai entrar</span><b class="fz-pos-t" data-draw="k_receber">—</b></div>
+        <div><span>Entrou no mês</span><b data-draw="c_entrou_mes">—</b></div>
+      </div>
+      <section class="fz-sec">
+        <h2>A receber</h2>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Origem</th><th>Previsto para</th><th>Quem</th><th class="fz-num">Valor</th><th></th></tr></thead>
+          <tbody data-draw="t_receber"></tbody>
+        </table></div>
+      </section>
+      <section class="fz-sec">
+        <h2>Entrou este mês</h2>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Origem</th><th>Data</th><th>Quem</th><th>Conta</th><th class="fz-num">Valor</th><th></th></tr></thead>
+          <tbody data-draw="t_recebidas"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <div data-sub-de="pg-contas" data-sub="previsao" hidden>
+      <section class="fz-sec">
+        <h2>Previsão de caixa</h2>
+        <p class="fz-hint" data-draw="pv_resumo"></p>
+        <div class="fz-chart" data-draw="g_prev" style="min-height:200px">—</div>
+      </section>
+      <section class="fz-sec">
+        <h2>Entradas e saídas</h2>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Item</th><th>Data</th><th class="fz-num">Valor</th><th class="fz-num">Saldo depois</th><th>Situação</th></tr></thead>
+          <tbody data-draw="t_prev"></tbody>
+        </table></div>
+      </section>
+    </div>
+
+    <div data-sub-de="pg-contas" data-sub="bancos" hidden>
       <section class="fz-sec">
         <h2>Saldos por conta</h2>
-        <p class="fz-hint">Último saldo informado de cada conta.</p>
         <div class="fz-accs" data-draw="l_saldos"></div>
       </section>
       <section class="fz-sec">
         <h2>Cartões de crédito</h2>
-        <p class="fz-hint">Limite total, usado, disponível e fatura atual de cada cartão. Atualize pelo botão + → Cartão de crédito. Barra: roxo até 50% usado, amarelo até 80%, vermelho acima.</p>
         <div data-draw="l_cartao"></div>
       </section>
     </div>
 
-    <section class="fz-sec">
-      <h2>Dívidas e parcelamentos</h2>
-      <p class="fz-hint">Inclui as quitadas, para acompanhar o que deixou de pesar.</p>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Credor</th><th>Titular</th><th class="fz-num">Falta pagar</th><th class="fz-num">Parcela</th><th class="fz-num">Restantes</th><th>Situação</th><th></th></tr></thead>
-        <tbody data-draw="t_dividas"></tbody>
-      </table></div>
-    </section>
-
-    <section class="fz-sec">
-      <h2>Contas fixas e recorrentes</h2>
-      <p class="fz-hint">Contas que se repetem todo mês, com o valor médio.</p>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Conta</th><th>Categoria</th><th class="fz-num">Vence</th><th class="fz-num">Valor</th><th></th></tr></thead>
-        <tbody data-draw="t_fixas"></tbody>
-      </table></div>
-    </section>
-  </div>
-
-  <!-- ============ RECEBER ============ -->
-  <div class="fz-page" id="pg-receber" role="tabpanel" hidden>
-    <div class="fz-grid4">
-      <div class="fz-card" style="--acc:#22C55E"><div class="fz-k-l">Ainda vai entrar</div><div class="fz-k-v" data-draw="k_receber">—</div><div class="fz-sub" data-draw="ini_rec_prox"></div></div>
-      <div class="fz-card" style="--acc:#38BDF8"><div class="fz-k-l">Já entrou no período</div><div class="fz-k-v" data-draw="k_rec">—</div><div class="fz-sub"><b data-draw="k_nrec">—</b> recebimento(s)</div></div>
+    <div data-sub-de="pg-contas" data-sub="dividas" hidden>
+      <section class="fz-sec">
+        <h2>Dívidas e parcelamentos</h2>
+        <div class="fz-tw"><table>
+          <thead><tr><th>Credor</th><th>Titular</th><th class="fz-num">Falta pagar</th><th class="fz-num">Parcela</th><th class="fz-num">Restantes</th><th>Situação</th><th></th></tr></thead>
+          <tbody data-draw="t_dividas"></tbody>
+        </table></div>
+      </section>
     </div>
-    <section class="fz-sec">
-      <h2>A receber</h2>
-      <p class="fz-hint">Valores previstos que ainda não entraram, do mais próximo para o mais distante.</p>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Origem</th><th>Previsto para</th><th>Quem</th><th class="fz-num">Valor</th><th></th></tr></thead>
-        <tbody data-draw="t_receber"></tbody>
-      </table></div>
-    </section>
-    <section class="fz-sec">
-      <h2>O que já entrou</h2>
-      <p class="fz-hint">Recebimentos do período escolhido no topo, do mais recente para o mais antigo.</p>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Origem</th><th>Data</th><th>Quem</th><th>Conta</th><th class="fz-num">Valor</th><th></th></tr></thead>
-        <tbody data-draw="t_recebidas"></tbody>
-      </table></div>
-    </section>
-  </div>
+  </main>
+
+  <!-- ============ MAIS ============ -->
+  <main class="fz-page" id="pg-mais" role="tabpanel" hidden>
+    <div class="fz-menu">
+      <button type="button" data-goto="pg-compras"><span class="fz-menu-i">🛒</span><span><b>Compras e preços</b><small>Itens dos cupons e onde saiu mais barato</small></span><i>›</i></button>
+      <button type="button" data-goto="pg-reuniao"><span class="fz-menu-i">👨‍👩‍👧</span><span><b>Reunião da família</b><small>Semana, metas e pendências</small></span><i>›</i></button>
+    </div>
+    <div class="fz-menu">
+      <a class="fz-planilha-link" target="_blank" rel="noopener" href="#"><span class="fz-menu-i">📊</span><span><b>Abrir minha planilha</b><small class="fz-planilha">no Google Drive</small></span><i>↗</i></a>
+      <button type="button" class="fz-instalar" hidden><span class="fz-menu-i">📲</span><span><b>Instalar na tela inicial</b><small>Abre como um aplicativo</small></span><i>›</i></button>
+      <a href="privacidade.html"><span class="fz-menu-i">🔒</span><span><b>Privacidade</b><small>Seus dados ficam só no seu Google Drive</small></span><i>›</i></a>
+      <button type="button" id="fz-sair"><span class="fz-menu-i">🚪</span><span><b>Sair</b><small>Desconectar a conta Google</small></span><i>›</i></button>
+    </div>
+    <p class="fz-foot">Mordomo Fiel · "Ora, além disso, o que se requer dos despenseiros é que cada um deles seja encontrado fiel." 1 Coríntios 4:2</p>
+  </main>
 
   <!-- ============ COMPRAS ============ -->
-  <div class="fz-page" id="pg-compras" role="tabpanel" hidden>
+  <main class="fz-page" id="pg-compras" role="tabpanel" hidden>
+    <button type="button" class="fz-voltar" data-goto="pg-mais">‹ Mais</button>
     <section class="fz-sec">
       <h2>Compras dos cupons</h2>
-      <p class="fz-hint">Mostra só as compras do período escolhido no topo. Escolha também o grupo; o valor em cada botão é o total gasto no período.</p>
-      <div class="fz-h3" style="margin-top:4px">Grupo</div>
       <div class="fz-chips fz-pchips" role="group" aria-label="Grupo de produtos" data-draw="f_precos"></div>
     </section>
-
     <section class="fz-sec">
       <h2>Quanto foi para cada produto</h2>
-      <p class="fz-hint">Junta todas as compras do mesmo produto, de qualquer marca ou loja: quanto gastou, quanto levou (kg, litros ou unidades), o preço médio e onde saiu mais barato.</p>
+      <p class="fz-hint">Junta o mesmo produto de qualquer marca ou loja: quanto gastou, quanto levou e onde saiu mais barato.</p>
       <div data-draw="g_produtos"></div>
     </section>
-
     <section class="fz-sec">
       <h2>Histórico de preço</h2>
-      <p class="fz-hint">Preço de um produto em cada compra, desde o primeiro cupom (este quadro não segue o filtro do topo). Cada cor é uma loja; toque num ponto para ver o detalhe.</p>
       <div data-draw="f_hist" style="margin-bottom:10px"></div>
-      <div class="fz-chart" data-draw="g_hist" style="min-height:220px">—</div>
+      <div class="fz-chart" data-draw="g_hist" style="min-height:200px">—</div>
     </section>
-
     <section class="fz-sec">
       <h2>Item a item</h2>
-      <p class="fz-hint">Cada linha dos cupons, da compra mais nova para a mais antiga.</p>
       <div class="fz-tw"><table>
-        <thead><tr><th>Produto</th><th>Data</th><th>Onde</th><th>Marca</th><th>Categoria</th><th class="fz-num">Total</th><th class="fz-num">Por kg/L/un</th></tr></thead>
+        <thead><tr><th>Produto</th><th>Data</th><th>Onde</th><th>Marca</th><th>Grupo</th><th class="fz-num">Total</th><th class="fz-num">Por kg/L/un</th></tr></thead>
         <tbody data-draw="t_precos"></tbody>
       </table></div>
     </section>
-  </div>
+  </main>
 
   <!-- ============ REUNIÃO ============ -->
-  <div class="fz-page" id="pg-reuniao" role="tabpanel" hidden>
+  <main class="fz-page" id="pg-reuniao" role="tabpanel" hidden>
+    <button type="button" class="fz-voltar" data-goto="pg-mais">‹ Mais</button>
     <section class="fz-sec">
       <h2>Reunião de domingo</h2>
       <p class="fz-hint" data-draw="reu_head">—</p>
-      <div class="fz-row" style="margin-bottom:6px">
-        <div class="fz-card" style="--acc:#38BDF8"><div class="fz-k-l">Dia a dia nesta semana</div><div data-draw="reu_sem">—</div><div class="fz-sub" data-draw="reu_semtxt"></div></div>
-        <div class="fz-card" style="--acc:#A78BFA"><div class="fz-k-l">Dia a dia no mês</div><div data-draw="reu_mes">—</div><div class="fz-sub" data-draw="reu_mestxt"></div></div>
+      <div class="fz-trio fz-trio2">
+        <div><span>Dia a dia na semana</span><b data-draw="reu_sem_v">—</b><small data-draw="reu_sem_d"></small></div>
+        <div><span>Dia a dia no mês</span><b data-draw="reu_mes_v">—</b><small data-draw="reu_mes_d"></small></div>
       </div>
-      <p class="fz-hint">"Dia a dia" = comida, transporte, higiene, lazer, roupas, saúde, escola e outros. Aluguel, contas da casa, impostos, parcelas e dízimo ficam de fora, porque não mudam de uma semana para outra.</p>
-      <div class="fz-h3">Por categoria: esta semana x semana passada</div>
+      <p class="fz-hint">"Dia a dia" = tudo menos aluguel, contas da casa, impostos, parcelas e dízimo.</p>
+      <div class="fz-h3">Por categoria: esta semana × a passada</div>
       <div class="fz-tw"><table>
         <thead><tr><th>Categoria</th><th class="fz-num">Esta semana</th><th class="fz-num">Semana passada</th><th class="fz-num">Diferença</th></tr></thead>
         <tbody data-draw="reu_cat"></tbody>
-      </table></div>
-      <div class="fz-h3">Contas dos próximos dias</div>
-      <div class="fz-tw"><table>
-        <thead><tr><th>Conta</th><th>Vence</th><th class="fz-num">Valor</th><th>Situação</th></tr></thead>
-        <tbody data-draw="reu_contas"></tbody>
       </table></div>
       <div class="fz-h3">Pauta: o que conversar</div>
       <div class="fz-tw"><table>
         <thead><tr><th>Assunto</th><th>Detalhe</th><th></th></tr></thead>
         <tbody data-draw="t_pauta"></tbody>
       </table></div>
-      <p class="fz-hint" style="margin-top:10px">Roteiro: oração e meditação do dia → gastos da semana e do mês → avisos do orçamento → contas da semana → pauta → uma meta para a semana → oração de gratidão.</p>
+      <p class="fz-hint" style="margin-top:10px">Roteiro: oração e meditação → gastos da semana e do mês → contas da semana → pauta → uma meta para a semana → oração de gratidão.</p>
     </section>
+    <section class="fz-sec">
+      <h2>Metas da família</h2>
+      <div data-draw="l_metas"></div>
+    </section>
+    <section class="fz-sec">
+      <h2>Pendências</h2>
+      <div class="fz-tw"><table>
+        <thead><tr><th>Pendência</th><th>O que resolve</th><th></th></tr></thead>
+        <tbody data-draw="t_pend"></tbody>
+      </table></div>
+    </section>
+  </main>
 
-    <div class="fz-row">
-      <section class="fz-sec">
-        <h2>Metas da família</h2>
-        <p class="fz-hint">Quanto já foi juntado para cada meta.</p>
-        <div data-draw="l_metas"></div>
-      </section>
-      <section class="fz-sec">
-        <h2>Pendências abertas</h2>
-        <p class="fz-hint">O que ainda falta mandar ou confirmar.</p>
-        <div class="fz-tw"><table>
-          <thead><tr><th>Pendência</th><th>O que resolve</th><th></th></tr></thead>
-          <tbody data-draw="t_pend"></tbody>
-        </table></div>
-      </section>
-    </div>
-
-  </div>
-
-  <p class="fz-foot">Tudo fica na planilha do seu Google Drive (link no topo). O app não guarda seus dados em nenhum outro lugar.</p>
+  <nav class="fz-tabs" role="tablist" aria-label="Partes do app">
+    <button type="button" class="fz-tab fz-on" role="tab" aria-selected="true" data-page="pg-inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Início</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9h9a9 9 0 1 1-9-9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Gastos</span></button>
+    <button type="button" class="fz-tab-mais" id="fz-mais" aria-label="Lançar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Lançar</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-contas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Contas</span></button>
+    <button type="button" class="fz-tab" role="tab" aria-selected="false" data-page="pg-mais"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Mais</span></button>
+  </nav>
 </div>
-<button type="button" class="fz-fab" id="fz-mais" aria-label="Lançar">+</button>
+
 <div class="fz-modal" id="fz-modal" hidden><div class="fz-modal-c" id="fz-modal-c" role="dialog" aria-modal="true"></div></div>
 <div class="fz-toast" id="fz-toast" hidden></div>
 <script src="config.js"></script>
@@ -388,6 +364,7 @@
 <script src="js/leitores.js"></script>
 <script src="js/importar.js"></script>
 <script src="js/meditacoes.js"></script>
+<script src="js/mobile.js"></script>
 <script src="js/instalar.js"></script>
 </body>
 </html>

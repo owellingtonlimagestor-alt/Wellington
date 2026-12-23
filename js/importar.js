@@ -317,9 +317,9 @@
   F.abrirArquivo = abrirArquivo;
 
   F.extras = [
-    {ico: '📷', tit: 'Foto do comprovante ou cupom', acao: () => escolher('image/*', true)},
-    {ico: '📄', tit: 'Extrato, comprovante ou cupom em arquivo', acao: () => escolher('.pdf,.ofx,.csv,.txt,application/pdf,text/csv,image/*')},
-    {ico: '💬', tit: 'Conversa do WhatsApp (.zip)', acao: () => escolher('.zip,application/zip')},
+    {ico: '📷', tit: 'Foto de comprovante', acao: () => escolher('image/*', true)},
+    {ico: '📄', tit: 'PDF ou extrato', acao: () => escolher('.pdf,.ofx,.csv,.txt,application/pdf,text/csv,image/*')},
+    {ico: '💬', tit: 'Conversa do WhatsApp', acao: () => escolher('.zip,application/zip')},
   ];
 
   // ---------- Arquivos compartilhados de outro app (WhatsApp, banco…) ----------
