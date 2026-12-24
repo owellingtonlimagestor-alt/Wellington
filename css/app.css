@@ -477,3 +477,23 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .fz-dica-i { font-size: 22px; line-height: 1.1; flex: 0 0 auto; }
 .fz-dica b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
 .fz-dica p { margin: 3px 0 0; color: var(--mut); font-size: 13px; line-height: 1.45; }
+
+.fz-frase { color: #F5D78A; font-style: italic; font-size: 13.5px; line-height: 1.5; margin: 0 0 10px; }
+.fz-posso { width: 100%; display: flex; align-items: center; gap: 10px; margin-top: 10px; background: linear-gradient(90deg, rgba(245,185,46,.14), rgba(245,185,46,.04)); border: 1px solid rgba(245,185,46,.45); border-radius: 12px; padding: 12px; color: var(--tx); font-family: inherit; cursor: pointer; text-align: left; }
+.fz-posso span { font-size: 20px; } .fz-posso b { flex: 1; font-size: 14.5px; } .fz-posso i { font-style: normal; color: #F5B92E; font-size: 20px; }
+/* Conversa com o mordomo */
+.fz-chat { display: flex; flex-direction: column; gap: 8px; max-height: 58vh; overflow-y: auto; padding: 2px 2px 8px; }
+.fz-bolha { max-width: 88%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.45; white-space: pre-line; }
+.fz-bolha-mf { align-self: flex-start; background: #172238; border: 1px solid #22304A; border-bottom-left-radius: 4px; }
+.fz-bolha-eu { align-self: flex-end; background: #38BDF8; color: #06111F; font-weight: 600; border-bottom-right-radius: 4px; }
+.fz-digitando { color: #8A9BB5; letter-spacing: 3px; }
+.fz-veredito { max-width: 100%; border-left: 4px solid #38BDF8; }
+.fz-veredito b { display: block; font-size: 16px; margin-bottom: 6px; }
+.fz-veredito p { margin: 6px 0 0; font-size: 13.5px; color: #CBD5E1; }
+.fz-ver-sim { border-left-color: #22C55E; } .fz-ver-talvez { border-left-color: #F59E0B; } .fz-ver-nao { border-left-color: #F43F5E; }
+.fz-chat-in { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.fz-chat-linha { display: flex; gap: 8px; } .fz-chat-linha .fz-in { flex: 1; } .fz-chat-linha .fz-btn { padding: 0 16px; }
+.fz-chat-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.fz-chat-chips-g .fz-chip { flex: 1; min-height: 44px; font-size: 14.5px; font-weight: 600; color: var(--tx, #E2E8F0); }
+.fz-in-err { border-color: #F43F5E !important; }
+.fz-modal, .fz-toast { --bg:#0B1220; --card:#121A2B; --card2:#172238; --line:#22304A; --tx:#E2E8F0; --mut:#8A9BB5; --ok:#22C55E; --bad:#F43F5E; --warn:#F59E0B; --blue:#38BDF8; }

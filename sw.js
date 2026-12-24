@@ -1,6 +1,6 @@
 // Guarda os arquivos do app para abrir mais rápido. Os dados sempre vêm da planilha.
 // Também recebe arquivos compartilhados de outros apps (WhatsApp, banco) pelo menu "Compartilhar".
-const CACHE = 'mordomo-fiel-v9';
+const CACHE = 'mordomo-fiel-v10';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== 'mf-compartilhado').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
