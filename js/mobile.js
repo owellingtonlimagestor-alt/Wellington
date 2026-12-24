@@ -35,7 +35,7 @@
     if (!a || !p) return;
     const venc = a.filter((r) => r['Situação'] === 'VENCIDA');
     const msgs = [];
-    if (venc.length) msgs.push(['bad', '⚠ ' + venc.length + (venc.length === 1 ? ' conta vencida' : ' contas vencidas') + ' · ' + brl(venc.reduce((x, r) => x + n(r.Valor), 0))]);
+    if (venc.length) msgs.push(['bad', venc.length + (venc.length === 1 ? ' conta vencida' : ' contas vencidas') + ' · ' + brl(venc.reduce((x, r) => x + n(r.Valor), 0))]);
     const sp = p.filter((r) => r.Tipo !== 'Saldo');
     if (sp.length) { const mn = sp.reduce((x, r) => (r['Saldo depois'] < x['Saldo depois'] ? r : x), sp[0]); if (mn['Saldo depois'] < 100) msgs.push([mn['Saldo depois'] < 0 ? 'bad' : 'warn', (mn['Saldo depois'] < 0 ? 'O dinheiro não fecha em ' : 'Aperto em ') + dtc(mn.Data) + ': saldo previsto de ' + brl(mn['Saldo depois'])]); }
     if (!msgs.length) return;
@@ -44,12 +44,12 @@
   });
   dash.draw('i_ultimos', (el) => H.tabela(el, 'despesas', (r) => typeof r['Data para análise'] === 'string', [
     {k: 'Descrição', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc, cls: 'fz-mut'}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Valor', f: brl, cls: 'fz-num fz-neg-t'},
-  ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])) || b._linha - a._linha, max: 5, vazio: 'Nenhum gasto lançado ainda.'}));
+  ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])) || b._linha - a._linha, max: 5, vazio: 'Nenhum gasto lançado ainda.', toque: (r) => window.FZ.editar('despesas', r)}));
   dash.draw('ini_contas', (el) => {
     const lim = new Date(); lim.setDate(lim.getDate() + 10); const limIso = iso(lim);
     H.tabela(el, 'pagar', (x) => x.Credor && x['Status do pagamento'] !== 'Pago' && (!x.Vencimento || x.Vencimento <= limIso), [
       {k: 'Credor'}, {k: 'Vencimento', f: (v) => (v ? 'vence ' + dtc(v) : 'sem data')}, {k: 'Valor', f: brl, cls: num}, {k: 'Situação', cls: sit},
-    ], {ordem: porVenc, max: 5, vazio: 'Nada vencendo nos próximos 10 dias. 👍'});
+    ], {ordem: porVenc, max: 5, vazio: 'Nada vencendo nos próximos 10 dias.', toque: (r) => window.FZ.editar('pagar', r)});
   });
 
   // Números do topo de Gastos: sem centavos quando passam de mil, para caber no celular.
@@ -65,12 +65,12 @@
   dash.draw('c_entrou_mes', (el) => { const e = entradasMes(); el.textContent = e ? brl0(e.reduce((x, r) => x + n(r['Valor líquido recebido']), 0)) : '—'; });
   dash.draw('t_recebidas', (el) => { const m = mes(); H.tabela(el, 'receitas', (r) => r['Situação'] === 'Recebido' && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= m.ini && r['Data para análise'] <= m.fim, [
     {k: 'Origem', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc}, {k: 'Titular', cls: 'fz-mut'}, {k: 'Conta de destino', cls: 'fz-mut'}, {k: 'Valor líquido recebido', f: brl, cls: 'fz-num fz-pos-t'},
-  ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])), vazio: 'Nada recebido neste mês ainda.'}); });
+  ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])), vazio: 'Nada recebido neste mês ainda.', toque: (r) => window.FZ.editar('receitas', r)}); });
   dash.draw('pv_resumo', (el) => {
     const p = prev(); if (!p || p.length < 2) { el.textContent = 'Saldo de hoje, mais o que vai entrar, menos as contas em aberto.'; return; }
     const u = p[p.length - 1]; const sp = p.filter((r) => r.Tipo !== 'Saldo');
     const mn = sp.reduce((x, r) => (r['Saldo depois'] < x['Saldo depois'] ? r : x), sp[0]);
-    el.textContent = 'Depois de tudo, sobram ' + brl(u['Saldo depois']) + ' em ' + dtc(u.Data) + '. O momento mais apertado é ' + dtc(mn.Data) + ' (' + brl(mn['Saldo depois']) + '). Abaixo de R$ 100 a linha fica vermelha.';
+    el.textContent = 'Depois de tudo, sobram ' + brl(u['Saldo depois']) + ' em ' + dtc(u.Data) + '. Mais apertado: ' + dtc(mn.Data) + ' (' + brl(mn['Saldo depois']) + ').';
   });
 
   // ---------- Reunião ----------

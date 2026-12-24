@@ -46,37 +46,37 @@
     const colchao = Math.max(300, N.gasto * 0.5);
     const extra = /carro|moto|ve[ií]culo/i.test(c.item) ? 'veiculo' : /bicicleta|bike/i.test(c.item) ? 'bike' : /celular|iphone|notebook|tv|televis/i.test(c.item) ? 'eletronico' : '';
     if (!N.temDados) {
-      return {veredito: 'sem', titulo: 'Preciso conhecer melhor suas finanças 🧐', linhas: ['Ainda não tenho lançamentos suficientes de entradas e gastos para dar um bom conselho.', 'Lance o que entrou e os gastos de pelo menos um mês, e me pergunte de novo. Prometo ser sincero!'], N};
+      return {veredito: 'sem', titulo: 'Preciso conhecer melhor suas finanças', linhas: ['Ainda não tenho lançamentos suficientes de entradas e gastos para dar um bom conselho.', 'Lance o que entrou e os gastos de pelo menos um mês, e me pergunte de novo. Prometo ser sincero!'], N};
     }
-    linhas.push('📊 Pelos seus números (' + (N.base === 'o mês atual' ? 'com base neste mês' : 'média dos últimos ' + N.base) + '): entram em média ' + brl(N.renda) + ' e saem ' + brl(N.gasto) + ' por mês. Sobra média: ' + brl(N.margem) + '.');
+    linhas.push('Pelos seus números (' + (N.base === 'o mês atual' ? 'com base neste mês' : 'média dos últimos ' + N.base) + '): entram em média ' + brl(N.renda) + ' e saem ' + brl(N.gasto) + ' por mês. Sobra média: ' + brl(N.margem) + '.');
     if (c.forma === 'vista') {
       const depois = N.saldo - c.preco; const prevDepois = N.sobraPrev - c.preco;
-      linhas.push('💰 Hoje você tem ' + brl(N.saldo) + ' nas contas' + (N.reserva ? ' e ' + brl(N.reserva) + ' na reserva' : '') + (depois >= 0 ? '. Depois da compra, ficariam ' + brl(depois) + ' nas contas.' : '. O dinheiro de hoje não cobre essa compra.'));
-      if (depois >= colchao && prevDepois >= 100) { veredito = 'sim'; linhas.push('✅ Cabe, e ainda sobra um colchão de segurança de pelo menos ' + brl(colchao) + '. A previsão do mês continua no azul (' + brl(prevDepois) + ').'); }
-      else if (depois >= 0 && N.saldo + N.reserva * 0.5 >= c.preco + colchao * 0.5) { veredito = 'talvez'; linhas.push('⚠️ Dá para pagar, mas o mês fica apertado: a previsão cairia para ' + brl(prevDepois) + '. Se for necessário mesmo, tudo bem; se for desejo, melhor juntar mais um pouco.'); }
-      else { veredito = 'nao'; linhas.push('❌ Hoje não cabe sem se enrolar: faltariam ' + brl(Math.max(0, c.preco + colchao - N.saldo)) + ' para comprar e manter um colchão mínimo.'); }
+      linhas.push('Hoje você tem ' + brl(N.saldo) + ' nas contas' + (N.reserva ? ' e ' + brl(N.reserva) + ' na reserva' : '') + (depois >= 0 ? '. Depois da compra, ficariam ' + brl(depois) + ' nas contas.' : '. O dinheiro de hoje não cobre essa compra.'));
+      if (depois >= colchao && prevDepois >= 100) { veredito = 'sim'; linhas.push('Cabe, e ainda sobra um colchão de segurança de pelo menos ' + brl(colchao) + '. A previsão do mês continua no azul (' + brl(prevDepois) + ').'); }
+      else if (depois >= 0 && N.saldo + N.reserva * 0.5 >= c.preco + colchao * 0.5) { veredito = 'talvez'; linhas.push('Dá para pagar, mas o mês fica apertado: a previsão cairia para ' + brl(prevDepois) + '. Se for necessário mesmo, tudo bem; se for desejo, melhor juntar mais um pouco.'); }
+      else { veredito = 'nao'; linhas.push('Hoje não cabe sem se enrolar: faltariam ' + brl(Math.max(0, c.preco + colchao - N.saldo)) + ' para comprar e manter um colchão mínimo.'); }
       if (veredito !== 'sim' && N.margem > 0) { const guardar = Math.max(50, Math.round(N.margem * 0.5 / 10) * 10); const falta = Math.max(0, c.preco - Math.max(0, N.saldo - colchao)); const meses = Math.max(1, Math.ceil(falta / guardar));
         const tempo = meses <= 24 ? meses + (meses === 1 ? ' mês' : ' meses') : 'uns ' + Math.round(meses / 12) + ' anos';
-        linhas.push('🗓️ Plano: guardando ' + brl(guardar) + ' por mês (metade da sua sobra média), você compra à vista em ' + tempo + ', sem dever nada a ninguém.');
-        if (meses > 18) { const alvo = Math.max(0, N.saldo - colchao) + guardar * 12; linhas.push('💡 Que tal um plano B? Em 12 meses guardando assim, você junta ~' + brl(alvo) + '. Dá para procurar ' + (extra === 'veiculo' ? 'um usado' : 'um modelo') + ' nessa faixa de preço e ir trocando depois, sem dívida.'); } }
+        linhas.push('Plano: guardando ' + brl(guardar) + ' por mês (metade da sua sobra média), você compra à vista em ' + tempo +', sem dever nada a ninguém.');
+        if (meses > 18) { const alvo = Math.max(0, N.saldo - colchao) + guardar * 12; linhas.push('Que tal um plano B? Em 12 meses guardando assim, você junta ~' + brl(alvo) + '. Dá para procurar ' + (extra === 'veiculo' ? 'um usado' : 'um modelo') + ' nessa faixa de preço e ir trocando depois, sem dívida.'); } }
     } else {
       const total = c.parcela * c.vezes; const juros = c.preco > 0 ? total / c.preco - 1 : 0;
       const comp = (N.parcelas + c.parcela) / N.renda;
-      linhas.push('💳 Parcelado: ' + c.vezes + 'x de ' + brl(c.parcela) + ' = ' + brl(total) + (c.preco > 0 ? (juros > 0.01 ? ' (' + brl(total - c.preco) + ' a mais que à vista, ' + Math.round(juros * 100) + '% de juros)' : ' (sem juros) 👍') : '') + '.');
-      linhas.push('📐 Com essa parcela, ' + Math.round(comp * 100) + '% da sua renda ficaria presa em parcelas' + (N.parcelas ? ' (você já paga ' + brl(N.parcelas) + ' por mês em outras)' : '') + '. O recomendado é ficar abaixo de 30%.');
-      if (comp <= 0.2 && c.parcela <= N.margem * 0.5) { veredito = 'sim'; linhas.push('✅ Cabe com folga: a parcela é menos da metade do que sobra por mês.'); }
-      else if (comp <= 0.3 && c.parcela <= N.margem) { veredito = 'talvez'; linhas.push('⚠️ Cabe, mas no limite: a parcela come quase tudo o que sobra (' + brl(N.margem) + '). Qualquer imprevisto vira aperto.'); }
-      else { veredito = 'nao'; linhas.push('❌ Não recomendo: ' + (c.parcela > N.margem ? 'a parcela é maior do que sobra por mês (' + brl(N.margem) + ')' : 'passaria de 30% da renda em parcelas') + '. É o caminho mais rápido para se enrolar.'); }
-      if (juros > 0.05 && c.parcela > 0) { const meses = Math.ceil(c.preco / c.parcela); linhas.push('🧠 Dica de mordomo: guardando ' + brl(c.parcela) + ' por mês, em ' + meses + ' meses você compra à vista e economiza ' + brl(total - c.preco) + '.'); }
+      linhas.push('Parcelado: ' + c.vezes + 'x de ' + brl(c.parcela) + ' = ' + brl(total) + (c.preco > 0 ? (juros > 0.01 ? ' (' + brl(total - c.preco) + ' a mais que à vista, ' + Math.round(juros * 100) + '% de juros)' : ' (sem juros) ') : '') + '.');
+      linhas.push('Com essa parcela, ' + Math.round(comp * 100) + '% da sua renda ficaria presa em parcelas' + (N.parcelas ? ' (você já paga ' + brl(N.parcelas) + ' por mês em outras)' : '') + '. O recomendado é ficar abaixo de 30%.');
+      if (comp <= 0.2 && c.parcela <= N.margem * 0.5) { veredito = 'sim'; linhas.push('Cabe com folga: a parcela é menos da metade do que sobra por mês.'); }
+      else if (comp <= 0.3 && c.parcela <= N.margem) { veredito = 'talvez'; linhas.push('Cabe, mas no limite: a parcela come quase tudo o que sobra (' + brl(N.margem) + '). Qualquer imprevisto vira aperto.'); }
+      else { veredito = 'nao'; linhas.push('Não recomendo: ' + (c.parcela > N.margem ? 'a parcela é maior do que sobra por mês (' + brl(N.margem) + ')' : 'passaria de 30% da renda em parcelas') + '. É o caminho mais rápido para se enrolar.'); }
+      if (juros > 0.05 && c.parcela > 0) { const meses = Math.ceil(c.preco / c.parcela); linhas.push('Dica de mordomo: guardando ' + brl(c.parcela) + ' por mês, em ' + meses + ' meses você compra à vista e economiza ' + brl(total - c.preco) + '.'); }
     }
-    if (extra === 'veiculo') linhas.push('🚗 Lembre dos custos que vêm junto com o veículo: seguro, IPVA, licenciamento, combustível, manutenção e estacionamento. Coloque isso na conta antes de decidir.');
-    if (extra === 'bike') linhas.push('🚲 Inclua capacete, cadeado e uma revisão. E pense no quanto ela pode economizar de Uber e ônibus: às vezes ela se paga sozinha!');
-    if (extra === 'eletronico') linhas.push('📱 Eletrônico perde valor rápido: um seminovo ou o modelo do ano passado costuma custar bem menos e atender igual.');
-    linhas.push('🔎 Antes de fechar: pesquise o preço em pelo menos 3 lugares, veja se existe opção usada ou seminova e, se for desejo (e não necessidade), espere 7 dias. Se depois de 7 dias a vontade continuar, é porque vale.');
+    if (extra === 'veiculo') linhas.push('Lembre dos custos que vêm junto com o veículo: seguro, IPVA, licenciamento, combustível, manutenção e estacionamento. Coloque isso na conta antes de decidir.');
+    if (extra === 'bike') linhas.push('Inclua capacete, cadeado e uma revisão. E pense no quanto ela pode economizar de Uber e ônibus: às vezes ela se paga sozinha!');
+    if (extra === 'eletronico') linhas.push('Eletrônico perde valor rápido: um seminovo ou o modelo do ano passado costuma custar bem menos e atender igual.');
+    linhas.push('Antes de fechar: pesquise o preço em pelo menos 3 lugares, veja se existe opção usada ou seminova e, se for desejo (e não necessidade), espere 7 dias. Se depois de 7 dias a vontade continuar, é porque vale.');
     const titulos = {
-      sim: ['Pode comprar! O mordomo aprova ✅', 'Sinal verde! Seu bolso deixou 🟢', 'Pode ir, que o orçamento aguenta 💪'],
-      talvez: ['Dá, mas com cuidado ⚠️', 'O bolso diz "talvez"… 🤔', 'Cabe, mas apertadinho 😬'],
-      nao: ['Melhor esperar um pouco ✋', 'O mordomo segurou sua mão 🤵', 'Agora não… mas logo sim! ⏳'],
+      sim: ['Pode comprar! O mordomo aprova', 'Sinal verde! Seu bolso deixou', 'Pode ir, que o orçamento aguenta'],
+      talvez: ['Dá, mas com cuidado', 'O bolso diz "talvez"…', 'Cabe, mas apertadinho'],
+      nao: ['Melhor esperar um pouco', 'O mordomo segurou sua mão', 'Agora não… mas logo sim!'],
     };
     return {veredito, titulo: sorteia(titulos[veredito]), linhas, N};
   }
@@ -110,13 +110,13 @@
         caixa.appendChild(card); setTimeout(() => card.scrollIntoView({block: 'start', behavior: 'smooth'}), 30);
         const ch = mk('div', 'fz-chat-chips fz-chat-chips-g');
         const de = mk('button', 'fz-chip', 'Analisar outra compra'); de.type = 'button'; de.onclick = () => { caixa.replaceChildren(); Object.keys(compra).forEach((k) => delete compra[k]); inicio(); };
-        const fim = mk('button', 'fz-chip', 'Obrigado, mordomo!'); fim.type = 'button'; fim.onclick = () => { fala('Obrigado, mordomo!', 'eu'); entrada.replaceChildren(); digitando(() => { fala(sorteia(['Às ordens! Qualquer coisa, é só chamar. 🤵', 'Disponha! Mordomo fiel é assim: sempre de olho no seu bolso. 😄', 'Por nada! E lembre: quem é fiel no pouco… 😉']), 'mf'); }); };
+        const fim = mk('button', 'fz-chip', 'Obrigado, mordomo!'); fim.type = 'button'; fim.onclick = () => { fala('Obrigado, mordomo!', 'eu'); entrada.replaceChildren(); digitando(() => { fala(sorteia(['Às ordens! Qualquer coisa, é só chamar.', 'Disponha! Mordomo fiel é assim: sempre de olho no seu bolso.', 'Por nada! E lembre: quem é fiel no pouco…']), 'mf'); }); };
         ch.append(de, fim); entrada.appendChild(ch);
       });
     };
     const valorBR = (v) => F.valor(v);
     const inicio = () => {
-      pergunta(sorteia(['Olá! Sou o seu mordomo 🤵. O que você está pensando em comprar?', 'Às ordens! 🤵 Qual compra vamos analisar hoje?', 'Opa! Bateu aquela vontade de comprar algo? Me conta o que é. 😄']),
+      pergunta(sorteia(['Olá! Sou o seu mordomo. O que você está pensando em comprar?', 'Às ordens! Qual compra vamos analisar hoje?', 'Opa! Bateu aquela vontade de comprar algo? Me conta o que é.']),
         {ph: 'Ex.: bicicleta, carro, celular', chips: ['Bicicleta', 'Celular', 'Carro', 'Geladeira'], ok: (v) => { compra.item = v; }, depois: () => {
           pergunta('Boa! E quanto custa ' + compra.item.toLowerCase() + ' à vista?', {ph: 'Ex.: 1.200,00', decimal: true, eco: (v) => brl(valorBR(v)), ok: (v) => { const x = valorBR(v); if (!(x > 0)) return false; compra.preco = x; }, depois: () => {
             escolha('E como você pretende pagar?', [['À vista', () => { compra.forma = 'vista'; resultado(); }], ['Parcelado', () => {
@@ -129,7 +129,7 @@
           }});
         }});
     };
-    F.abrirModal('🤵 Posso comprar?', [caixa, entrada]);
+    F.abrirModal('Posso comprar?', [caixa, entrada], 'sacola');
     inicio();
   }
   F.possoComprar = conversa;

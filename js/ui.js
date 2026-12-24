@@ -1,6 +1,6 @@
 // Tela: filtros de período, cartões, gráficos, tabelas, meditação e reunião.
 (function () {
-  const COR = ['#38BDF8', '#22C55E', '#F59E0B', '#A78BFA', '#F43F5E', '#2DD4BF', '#F472B6', '#FB923C', '#A3E635', '#818CF8', '#FACC15', '#94A3B8', '#E879F9', '#4ADE80', '#60A5FA', '#FCA5A5'];
+  const COR = ['#E9B949', '#2DD4BF', '#A78BFA', '#F472B6', '#38BDF8', '#4ADE80', '#FB923C', '#F43F5E', '#A3E635', '#818CF8', '#FACC15', '#94A3B8', '#E879F9', '#22C55E', '#60A5FA', '#FCA5A5'];
   const brl = (v) => (typeof v === 'number' ? v.toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'}) : '—');
   const pct = (v) => (typeof v === 'number' ? (v * 100).toLocaleString('pt-BR', {maximumFractionDigits: 1, minimumFractionDigits: 0}) + '%' : '—');
   const dt = (s) => (typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : (s == null ? '' : String(s)));
@@ -300,9 +300,10 @@
         sub.appendChild(sp);
       });
       tr.appendChild(sub);
+      if (opt && opt.toque) { tr.classList.add('fz-toque'); tr.tabIndex = 0; tr.addEventListener('click', () => opt.toque(r)); tr.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') opt.toque(r); }); }
       if (opt && opt.acoes) {
         const td = document.createElement('td'); td.className = 'fz-acoes'; td.setAttribute('data-label', '');
-        opt.acoes(r).forEach((a) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fz-acao' + (a.cls ? ' ' + a.cls : ''); b.textContent = a.txt; b.title = a.title || a.txt; b.addEventListener('click', (ev) => { ev.stopPropagation(); a.fn(r, b); }); td.appendChild(b); });
+        opt.acoes(r).forEach((a) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'fz-acao' + (a.cls ? ' ' + a.cls : ''); if (a.ic && window.IC) { b.appendChild(window.IC(a.ic)); if (a.txt) b.appendChild(document.createTextNode(a.txt)); } else b.textContent = a.txt; b.setAttribute('aria-label', a.title || a.txt); b.title = a.title || a.txt; b.addEventListener('click', (ev) => { ev.stopPropagation(); a.fn(r, b); }); td.appendChild(b); });
         tr.appendChild(td);
       }
       return tr;
@@ -628,7 +629,7 @@
     const tr = mk('div', 'fz-uso'); const f = mk('div', 'fz-uso-f'); f.style.background = '#2DD4BF'; f.style.width = (alvo > 0 ? Math.min(100, acc / alvo * 100) : 0) + '%'; tr.appendChild(f);
     const sub = mk('div', 'fz-sub', 'de ' + brl(alvo) + (r['Prazo desejado'] ? ' · meta até ' + mes(r['Prazo desejado']) : '') + ' · falta ' + brl(Math.max(0, alvo - acc)));
     const onde = r['Onde está guardado'];
-    if (onde) { const o = mk('div', 'fz-sub', '🏦 ' + onde); o.style.color = '#2DD4BF'; el.replaceChildren(v, o, tr, sub); return; }
+    if (onde) { const o = mk('div', 'fz-sub', onde); o.style.color = '#2DD4BF'; el.replaceChildren(v, o, tr, sub); return; }
     el.replaceChildren(v, tr, sub);
   });
 
@@ -639,10 +640,11 @@
     el.replaceChildren(...(s.data || []).filter((r) => r.Conta).map((r) => {
       const c = mk('div', 'fz-acc');
       const v = mk('div', 'fz-acc-v' + (typeof r.Saldo === 'number' ? '' : ' fz-mut'), typeof r.Saldo === 'number' ? brl(r.Saldo) : 'sem saldo informado');
-      c.append(mk('div', 'fz-acc-n', r.Conta), mk('div', 'fz-acc-t', (r.Titular || '') + (r['Data do saldo'] ? ' · ' + dt(r['Data do saldo']) : '')), v);
-      return c;
+      c.append(mk('div', 'fz-acc-n', r.Conta), mk('div', 'fz-acc-t', (r.Titular || '') + (r['Data do saldo'] ? ' · ' + dtc(r['Data do saldo']) : '')), v);
+      editavel(c, 'saldos', r); return c;
     }));
   });
+  const editavel = (el, id, r) => { el.classList.add('fz-toque'); el.tabIndex = 0; el.setAttribute('role', 'button'); el.addEventListener('click', () => window.FZ && window.FZ.editar(id, r)); };
   const kv = (k, v) => { const d = mk('div', 'fz-kv'); d.append(mk('span', null, k), mk('b', null, v)); return d; };
   const barraUso = (lim, uso) => {
     const tr = mk('div', 'fz-uso'); const f = mk('div', 'fz-uso-f');
@@ -661,7 +663,7 @@
       box.append(t, kv('Limite total', typeof lim === 'number' ? brl(lim) : 'a confirmar'), kv('Usado', typeof uso === 'number' ? brl(uso) : '—'),
         kv('Disponível', typeof disp === 'number' ? brl(disp) : '—'), kv('Fatura atual', typeof fat === 'number' ? brl(fat) : 'a informar'), barraUso(lim, uso));
       if (r.Data) box.appendChild(mk('div', 'fz-sub', 'Atualizado em ' + dt(r.Data)));
-      return box;
+      editavel(box, 'cartoes', r); return box;
     });
     const soma = rows.reduce((a, r) => a + (typeof r['Limite disponível'] === 'number' ? r['Limite disponível'] : 0), 0);
     el.replaceChildren(...out, mk('div', 'fz-sub', 'Disponível somando os cartões: ' + brl(soma)));
@@ -691,7 +693,7 @@
       const tr = mk('div', 'fz-uso'); const f = mk('div', 'fz-uso-f'); f.style.background = COR[(i + 1) % COR.length];
       f.style.width = (typeof r['% concluído'] === 'number' ? Math.min(100, r['% concluído'] * 100) : 0) + '%';
       tr.appendChild(f);
-      c.append(top, tr); return c;
+      c.append(top, tr); editavel(c, 'metas', r); return c;
     }));
   });
 
@@ -816,14 +818,15 @@
     pags.forEach((p) => { p.hidden = p.id !== alvo; });
     document.querySelectorAll('.fz-tab').forEach((t) => {
       const pgT = t.getAttribute('data-page');
-      const on = pgT === alvo || ((alvo === 'pg-compras' || alvo === 'pg-reuniao') && pgT === 'pg-mais');
+      const on = pgT === alvo || (['pg-compras', 'pg-reuniao', 'pg-familia'].includes(alvo) && pgT === 'pg-mais');
       t.classList.toggle('fz-on', on); t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     document.querySelectorAll('.fz-bar-per').forEach((b) => { b.hidden = !(alvo === 'pg-gastos' || alvo === 'pg-compras'); });
     window.scrollTo(0, 0);
     dash.setParams({aba: alvo});
+    document.dispatchEvent(new CustomEvent('fz-pagina', {detail: alvo}));
   };
-  document.querySelectorAll('.fz-tab, [data-goto]').forEach((b) => b.addEventListener('click', () => { const sub = b.getAttribute('data-sub-ir'); const alvo = b.getAttribute('data-page') || b.getAttribute('data-goto'); if (sub) { const q = {}; q['sub_' + alvo] = sub; dash.setParams(q); } abrir(alvo); }));
-  if (params().aba) abrir(params().aba);
+  document.addEventListener('click', (e) => { const b = e.target.closest('.fz-tab, [data-goto]'); if (!b) return; const sub = b.getAttribute('data-sub-ir'); const alvo = b.getAttribute('data-page') || b.getAttribute('data-goto'); if (sub) { const q = {}; q['sub_' + alvo] = sub; dash.setParams(q); } abrir(alvo); });
+  if (params().aba && params().aba !== 'pg-familia') abrir(params().aba);
   window.UIH = {tabela, brl, dt, dtc, sit, porVenc, porPrev, linha, vazio, mk, num, abrir};
 })();

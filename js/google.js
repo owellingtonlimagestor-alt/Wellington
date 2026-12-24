@@ -21,6 +21,7 @@ window.G = (function () {
     {id: 'alimentacao', aba: 'COMPRAS', cols: ['Data', 'Estabelecimento', 'Produto padronizado', 'Marca', 'Categoria', 'Quantidade comprada', 'Unidade de medida', 'Preço total', 'Preço por kg / L / un'], din: ['Preço total', 'Preço por kg / L / un'], dat: ['Data']},
     {id: 'reuniao', aba: 'REUNIÃO', cols: ['Assunto', 'Detalhe', 'Situação'], din: [], dat: []},
     {id: 'pendencias', aba: 'PENDÊNCIAS', cols: ['Pendência', 'O que resolve', 'Situação'], din: [], dat: []},
+    {id: 'orcamento', aba: 'ORÇAMENTO', cols: ['Categoria', 'Limite mensal'], din: ['Limite mensal'], dat: []},
   ];
 
   let token = null; let expira = 0; let planilha = null; let abasInfo = {};
@@ -88,6 +89,43 @@ window.G = (function () {
     else id = await criarPlanilha();
     try { localStorage.setItem('pf-planilha', id); } catch (e) {}
     await carregarInfo(id);
+    await completarAbas();
+    return planilha;
+  }
+
+  // ---------- Família: a mesma planilha em mais de uma conta ----------
+  async function pessoas() {
+    const r = await api(DRIVE + '/' + planilha.id + '/permissions?fields=permissions(id,emailAddress,displayName,role,type)');
+    return (r.permissions || []).filter((p) => p.type === 'user');
+  }
+  async function convidar(mail) {
+    const msg = 'Você foi convidado(a) para usar o Mordomo Fiel com a família. Abra ' + location.origin + location.pathname + ' no celular, entre com esta conta Google e toque em "Entrar na planilha da família".';
+    const corpo = JSON.stringify({role: 'writer', type: 'user', emailAddress: mail});
+    await api(DRIVE + '/' + planilha.id + '/permissions?sendNotificationEmail=true&emailMessage=' + encodeURIComponent(msg), {method: 'POST', body: corpo});
+    try { const pasta = await pastaComprovantes(); await api(DRIVE + '/' + pasta + '/permissions?sendNotificationEmail=false', {method: 'POST', body: corpo}); } catch (e) {}
+  }
+  async function remover(pid) { await api(DRIVE + '/' + planilha.id + '/permissions/' + pid, {method: 'DELETE'}); }
+  const script = (src) => new Promise((ok, falha) => { if (document.querySelector('script[src="' + src + '"]')) { ok(); return; } const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => falha(new Error('Sem internet para abrir a escolha de arquivos do Google.')); document.head.appendChild(s); });
+  // Abre a janela do Google Drive para escolher a planilha que alguém compartilhou.
+  async function escolherPlanilha() {
+    if (!logado()) { const e = new Error('Sessão expirou. Entre de novo.'); e.sessao = true; throw e; }
+    await script('https://apis.google.com/js/api.js');
+    await new Promise((ok) => window.gapi.load('picker', ok));
+    const P = window.google.picker;
+    const id = await new Promise((ok) => {
+      const comigo = new P.DocsView(P.ViewId.SPREADSHEETS).setOwnedByMe(false).setMode(P.DocsViewMode.LIST);
+      const todas = new P.DocsView(P.ViewId.SPREADSHEETS).setMode(P.DocsViewMode.LIST);
+      const b = new P.PickerBuilder().addView(comigo).addView(todas).setOAuthToken(token).setLocale('pt-BR').setTitle('Escolha a planilha "Mordomo Fiel" da família')
+        .setCallback((d) => { if (d.action === P.Action.PICKED) ok(d.docs[0].id); else if (d.action === P.Action.CANCEL) ok(null); });
+      if (cfg().appId) b.setAppId(cfg().appId);
+      if (cfg().apiKey) b.setDeveloperKey(cfg().apiKey);
+      b.build().setVisible(true);
+    });
+    if (!id) return null;
+    const antes = planilha;
+    await carregarInfo(id);
+    if (abasInfo.DESPESAS == null || abasInfo['CONTAS A PAGAR'] == null) { planilha = antes; throw new Error('Essa planilha não é do Mordomo Fiel. Escolha a que se chama "' + (cfg().nomePlanilha || 'Mordomo Fiel') + '".'); }
+    try { localStorage.setItem('pf-planilha', id); } catch (e) {}
     await completarAbas();
     return planilha;
   }
@@ -204,5 +242,5 @@ window.G = (function () {
     return j.webViewLink || ('https://drive.google.com/file/d/' + j.id + '/view');
   }
 
-  return {lembrado, acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
+  return {pessoas, convidar, remover, escolherPlanilha, email: () => email, lembrado, acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
 })();

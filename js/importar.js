@@ -122,7 +122,7 @@
 
   // ---------- Um arquivo: comprovante, cupom ou extrato ----------
   async function arquivoUnico(bytes, nome) {
-    const pr = progresso('📄 Lendo ' + (nome || 'o arquivo'));
+    const pr = progresso('Lendo ' + (nome || 'o arquivo'));
     try {
       pr.txt('Lendo…'); pr.pct(0.3);
       const d = await lerDocumento(bytes);
@@ -138,8 +138,8 @@
     F.anexo = anexo;
     const f = document.querySelector('#fz-modal-c .fz-form');
     const ok = c.valor && c.data;
-    if (f) f.prepend(mk('div', ok ? 'fz-ocr-av' : 'fz-ocr-av fz-ocr-warn', (ok ? '✓ Li o comprovante. Confira antes de salvar.' : 'Não consegui ler tudo. Complete os campos.') + (anexo ? ' O arquivo será guardado no seu Drive.' : '')));
-    if (ok && jaGasto(c.data, c.valor) && f) f.prepend(mk('div', 'fz-ocr-av fz-ocr-warn', '⚠ Já existe um gasto de ' + brl(c.valor) + ' em ' + dtc(c.data) + '. Veja se não é repetido.'));
+    if (f) f.prepend(mk('div', ok ? 'fz-ocr-av' : 'fz-ocr-av fz-ocr-warn', (ok ? 'Li o comprovante. Confira antes de salvar.' : 'Não consegui ler tudo. Complete os campos.') + (anexo ? ' O arquivo será guardado no seu Drive.' : '')));
+    if (ok && jaGasto(c.data, c.valor) && f) f.prepend(mk('div', 'fz-ocr-av fz-ocr-warn', 'Já existe um gasto de ' + brl(c.valor) + ' em ' + dtc(c.data) + '. Veja se não é repetido.'));
   }
 
   function revisarCupom(c, d) {
@@ -163,10 +163,10 @@
           const cat = chute(c.loja) === 'Outros' ? 'Alimentação' : chute(c.loja);
           await G.acrescentar('despesas', {ID: F.proxId('despesas', 'D'), Data: F.paraPlanilha(c.data || isoHoje()), Categoria: cat, Subcategoria: cat === 'Alimentação' ? 'Supermercado' : '', 'Descrição': F.texto(c.loja || 'Compra'), Valor: v, 'Forma de pagamento': forma.value, Tipo: F.TIPO[cat] || 'Essencial', 'Observação': obs});
         }
-        F.fechar(); F.aviso('✓ Cupom salvo' + (c.itens.length ? ' com ' + c.itens.length + ' itens' : '')); await F.recarregar();
+        F.fechar(); F.aviso('Cupom salvo' + (c.itens.length ? ' com ' + c.itens.length + ' itens' : '')); await F.recarregar();
       } catch (e) { bt.disabled = false; bt.textContent = 'Salvar'; F.aviso('Não salvou: ' + e.message, true); }
     };
-    F.abrirModal('🧾 Cupom fiscal', [info, c.itens.length ? lst : mk('p', 'fz-hint', 'Não consegui ler os itens deste cupom pela foto. Para ter os itens, salve a consulta da SEFAZ em PDF e envie o PDF.'), labF, labG, bt]);
+    F.abrirModal('Cupom fiscal', [info, c.itens.length ? lst : mk('p', 'fz-hint', 'Não consegui ler os itens deste cupom pela foto. Para ter os itens, salve a consulta da SEFAZ em PDF e envie o PDF.'), labF, labG, bt]);
   }
 
   // ---------- Extrato ----------
@@ -200,10 +200,10 @@
           else entradas.push({ID: 'R' + String(nr++).padStart(3, '0'), 'Data do recebimento': F.paraPlanilha(m.data), Origem: F.texto(m.desc), Tipo: 'Outros', 'Valor líquido recebido': m.valor, 'Conta de destino': F.texto(conta.value || ''), 'Situação': 'Recebido', 'Observação': 'Extrato'});
         });
         await G.acrescentarVarios('despesas', gastos); await G.acrescentarVarios('receitas', entradas);
-        F.fechar(); F.aviso('✓ ' + gastos.length + ' gastos e ' + entradas.length + ' entradas lançados'); await F.recarregar();
+        F.fechar(); F.aviso('' + gastos.length + ' gastos e ' + entradas.length + ' entradas lançados'); await F.recarregar();
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar as marcadas'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('📄 Conferir o extrato', [resumo, labC, lista, bt]);
+    F.abrirModal('Conferir o extrato', [resumo, labC, lista, bt], 'arquivo');
   }
 
   // ---------- Conversa do WhatsApp (.zip) ----------
@@ -223,12 +223,12 @@
     const lab = mk('label', 'fz-f'); lab.append(mk('span', 'fz-f-l', 'Ler os arquivos enviados a partir de'), de, mk('span', 'fz-f-d', candidatos.length + ' arquivos na conversa' + (datas.length ? ', de ' + dd(datas[0]) + ' a ' + dd(datas[datas.length - 1]) : '') + (ult ? '. Da última vez você importou até ' + dd(ult) + '.' : '.')));
     const bt = mk('button', 'fz-btn', 'Ler comprovantes'); bt.type = 'button';
     bt.onclick = () => processarZip(Z, chat, candidatos.filter((n) => !de.value || !(chat[n] && chat[n].data < de.value)));
-    F.abrirModal('💬 Conversa do WhatsApp', [mk('p', 'fz-hint', 'Vou ler as fotos e PDFs da conversa, achar os comprovantes e cupons e juntar cada cupom com o pagamento de mesmo valor.'), lab, bt]);
+    F.abrirModal('Conversa do WhatsApp', [mk('p', 'fz-hint', 'Vou ler as fotos e PDFs da conversa, achar os comprovantes e cupons e juntar cada cupom com o pagamento de mesmo valor.'), lab, bt]);
   }
 
   async function processarZip(Z, chat, lista) {
     if (!lista.length) { F.aviso('Nenhum arquivo nesse período.', true); return; }
-    const pr = progresso('💬 Lendo ' + lista.length + ' arquivos');
+    const pr = progresso('Lendo ' + lista.length + ' arquivos');
     const comps = []; const cupons = []; const extratos = []; let falhas = 0;
     for (let i = 0; i < lista.length; i++) {
       const n = lista[i]; pr.txt('Lendo ' + (i + 1) + ' de ' + lista.length + '…'); pr.pct(i / lista.length);
@@ -260,7 +260,7 @@
       const ck = mk('input'); ck.type = 'checkbox'; ck.checked = !dup;
       const info = mk('div', 'fz-ext-t');
       info.append(mk('b', null, c.para || 'Comprovante'), mk('span', null, [dtc(c.data), c.quem, c.forma, dup ? (c.repetido ? 'repetido na conversa' : 'já lançado') : ''].filter(Boolean).join(' · ')));
-      if (c.cupom) info.appendChild(mk('span', 'fz-ext-cupom', '🧾 ' + (c.soCupom ? 'cupom' : 'com cupom') + (c.cupom.itens && c.cupom.itens.length ? ' · ' + c.cupom.itens.length + ' itens' : '')));
+      if (c.cupom) info.appendChild(mk('span', 'fz-ext-cupom', '' + (c.soCupom ? 'cupom' : 'com cupom') + (c.cupom.itens && c.cupom.itens.length ? ' · ' + c.cupom.itens.length + ' itens' : '')));
       const val = mk('span', 'fz-ext-v fz-neg-t', '− ' + brl(c.valor));
       const topo = mk('div', 'fz-ext-top'); topo.append(ck, info, val); lin.appendChild(topo);
       const sel = selCat(c.cat || (c.cupom ? (chute(c.cupom.loja) === 'Outros' ? 'Alimentação' : chute(c.cupom.loja)) : chute(c.para))); lin.appendChild(sel);
@@ -289,12 +289,12 @@
         if (compras.length) await G.acrescentarVarios('alimentacao', compras);
         const ultData = lista.map((n) => (chat[n] || {}).data).filter(Boolean).sort().pop();
         if (ultData) { try { localStorage.setItem('mf-whats-ate', ultData); } catch (e) {} }
-        F.fechar(); F.aviso('✓ ' + gastos.length + ' gastos lançados' + (compras.length ? ' e ' + compras.length + ' itens de cupom' : ''));
+        F.fechar(); F.aviso('' + gastos.length + ' gastos lançados' + (compras.length ? ' e ' + compras.length + ' itens de cupom' : ''));
         await F.recarregar();
         if (extratos.length) revisarExtrato(extratos, 'extrato da conversa');
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar os marcados'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('💬 Conferir os comprovantes', [resumo, lst, labS, bt]);
+    F.abrirModal('Conferir os comprovantes', [resumo, lst, labS, bt], 'conversa');
   }
 
   // ---------- Entrada única: decide pelo tipo do arquivo ----------
@@ -317,9 +317,9 @@
   F.abrirArquivo = abrirArquivo;
 
   F.extras = [
-    {ico: '📷', tit: 'Foto de comprovante', acao: () => escolher('image/*', true)},
-    {ico: '📄', tit: 'PDF ou extrato', acao: () => escolher('.pdf,.ofx,.csv,.txt,application/pdf,text/csv,image/*')},
-    {ico: '💬', tit: 'Conversa do WhatsApp', acao: () => escolher('.zip,application/zip')},
+    {ico: 'camera', tit: 'Foto de comprovante', acao: () => escolher('image/*', true)},
+    {ico: 'arquivo', tit: 'PDF ou extrato', acao: () => escolher('.pdf,.ofx,.csv,.txt,application/pdf,text/csv,image/*')},
+    {ico: 'conversa', tit: 'Conversa do WhatsApp', acao: () => escolher('.zip,application/zip')},
   ];
 
   // ---------- Arquivos compartilhados de outro app (WhatsApp, banco…) ----------

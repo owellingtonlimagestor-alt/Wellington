@@ -47,7 +47,7 @@
   dash.loader('alimentacao', {fn: com((r) => { if (!r.Item) r.Item = r['Produto padronizado']; })});
   dash.loader('reuniao', {fn: com((r) => { if (!r['Situação']) r['Situação'] = 'A conversar'; })});
   dash.loader('pendencias', {fn: com((r) => { if (!r['Situação']) r['Situação'] = 'Aberta'; })});
-  ['saldos', 'cartoes', 'dividas', 'fixas'].forEach((id) => dash.loader(id, {fn: LOAD}));
+  ['saldos', 'cartoes', 'dividas', 'fixas', 'orcamento'].forEach((id) => dash.loader(id, {fn: LOAD}));
 
   dash.calc('periodo', {
     inputs: [],
