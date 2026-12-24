@@ -301,6 +301,19 @@
       if (c.dica) lab.appendChild(mk('span', 'fz-f-d', c.dica));
       form.appendChild(lab);
     });
+    // Parcelas/repetições: oferece aplicar a mudança nas outras em aberto.
+    let irmaos = [], todas = null;
+    if (ed && (ed.id === 'pagar' || ed.id === 'receber')) {
+      const chave = ed.id === 'pagar' ? 'Credor' : 'Origem';
+      const aberto = (r) => (ed.id === 'pagar' ? r['Status do pagamento'] !== 'Pago' : r['Situação'] !== 'Recebido');
+      const nome = String(ed.r[chave] || '').trim().toLowerCase();
+      irmaos = rows(ed.id).filter((r) => r._linha !== ed.r._linha && aberto(r) && String(r[chave] || '').trim().toLowerCase() === nome);
+      if (irmaos.length) {
+        const lab = mk('label', 'fz-f fz-f-chk'); todas = mk('input'); todas.type = 'checkbox'; todas.checked = true;
+        lab.append(todas, mk('span', null, 'Aplicar também às outras ' + irmaos.length + (irmaos.length === 1 ? ' em aberto' : ' em aberto') + ' de "' + ed.r[chave] + '" (nome, categoria e valor; as datas continuam as mesmas)'));
+        form.appendChild(lab);
+      }
+    }
     const err = mk('div', 'fz-f-err'); err.hidden = true;
     const bt = mk('button', 'fz-btn', ed ? 'Salvar alteração' : 'Salvar'); bt.type = 'submit';
     form.append(err, bt);
@@ -319,9 +332,17 @@
       if (prob.length) { err.textContent = prob.join(' · '); err.hidden = false; return; }
       bt.disabled = true; bt.textContent = 'Salvando…';
       try {
-        if (ed) await G.alterar(ed.id, ed.r._linha, ed.E.obj(v)); else await F.salvar(v);
+        if (ed) {
+          const obj = ed.E.obj(v);
+          await G.alterar(ed.id, ed.r._linha, obj);
+          if (todas && todas.checked) {
+            const campos = ed.id === 'pagar' ? ['Credor', 'Categoria', 'Valor'] : ['Origem', 'Titular', 'Valor previsto'];
+            const parte = {}; campos.forEach((c) => { parte[c] = obj[c]; });
+            await G.alterarVarios(ed.id, irmaos.map((r) => [r._linha, parte]));
+          }
+        } else await F.salvar(v);
         if (v.quem && !ed) { try { localStorage.setItem('pf-nome', String(v.quem).trim()); } catch (x) {} }
-        fechar(); aviso(ed ? 'Alteração salva' : 'Salvo na sua planilha'); await recarregar();
+        fechar(); aviso(ed ? (todas && todas.checked ? (irmaos.length + 1) + ' lançamentos alterados' : 'Alteração salva') : 'Salvo na sua planilha'); await recarregar();
       } catch (ex) { bt.disabled = false; bt.textContent = ed ? 'Salvar alteração' : 'Salvar'; err.textContent = 'Não salvou: ' + ex.message; err.hidden = false; if (ex.sessao) telaLogin(); }
     });
     abrirModal(ed ? 'Editar' : F.tit, [form], F.ico);

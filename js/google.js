@@ -207,6 +207,11 @@ window.G = (function () {
     const data = Object.keys(obj).filter((c) => a.cols.includes(c)).map((c) => ({range: "'" + a.aba + "'!" + letra(a.cols.indexOf(c)) + linhaN, values: [[obj[c] == null ? '' : obj[c]]]}));
     if (data.length) await api(SHEETS + '/' + planilha.id + '/values:batchUpdate', {method: 'POST', body: JSON.stringify({valueInputOption: 'USER_ENTERED', data})});
   }
+  async function alterarVarios(id, lista) {
+    const a = abaDe(id); const data = [];
+    lista.forEach(([linhaN, obj]) => Object.keys(obj).filter((c) => a.cols.includes(c)).forEach((c) => data.push({range: "'" + a.aba + "'!" + letra(a.cols.indexOf(c)) + linhaN, values: [[obj[c] == null ? '' : obj[c]]]})));
+    if (data.length) await api(SHEETS + '/' + planilha.id + '/values:batchUpdate', {method: 'POST', body: JSON.stringify({valueInputOption: 'USER_ENTERED', data})});
+  }
   async function apagar(id, linhaN) {
     const a = abaDe(id);
     await api(SHEETS + '/' + planilha.id + ':batchUpdate', {method: 'POST', body: JSON.stringify({requests: [{deleteDimension: {range: {sheetId: abasInfo[a.aba], dimension: 'ROWS', startIndex: linhaN - 1, endIndex: linhaN}}}]})});
@@ -242,5 +247,5 @@ window.G = (function () {
     return j.webViewLink || ('https://drive.google.com/file/d/' + j.id + '/view');
   }
 
-  return {pessoas, convidar, remover, escolherPlanilha, email: () => email, lembrado, acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
+  return {alterarVarios, pessoas, convidar, remover, escolherPlanilha, email: () => email, lembrado, acrescentarVarios, enviarArquivo, configurado, logado, entrar, sair, abrirPlanilha, lerTudo, acrescentar, alterar, apagar, ABAS, planilha: () => planilha};
 })();
