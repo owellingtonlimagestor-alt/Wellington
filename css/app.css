@@ -470,3 +470,10 @@ body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .fz-quem { font-size: 13px !important; margin-top: 12px; }
 .fz-quem b { color: #E2E8F0; font-weight: 600; }
 .fz-linkbtn { background: none; border: 0; color: #38BDF8; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
+
+.fz-dicas-l { display: flex; flex-direction: column; gap: 8px; }
+.fz-dica { display: flex; gap: 12px; align-items: flex-start; background: #0E1626; border: 1px solid #22304A; border-left: 3px solid #38BDF8; border-radius: 12px; padding: 11px 12px; }
+.fz-dica-alerta { border-left-color: #F43F5E; } .fz-dica-atencao { border-left-color: #F59E0B; } .fz-dica-bom { border-left-color: #22C55E; }
+.fz-dica-i { font-size: 22px; line-height: 1.1; flex: 0 0 auto; }
+.fz-dica b { display: block; font-size: 14px; font-weight: 600; line-height: 1.35; }
+.fz-dica p { margin: 3px 0 0; color: var(--mut); font-size: 13px; line-height: 1.45; }
