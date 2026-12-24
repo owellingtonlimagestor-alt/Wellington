@@ -20,6 +20,12 @@
     if (/^-?\d{1,3}(\.\d{3})*,\d{1,2}$/.test(s)) return Number(s.replace(/\./g, '').replace(',', '.'));
     return s;
   };
+  // Colunas de data: o Google às vezes devolve a data como número de série (ex.: 46395 = 08/01/2027).
+  const DATAS = new Set([].concat(...((typeof G !== 'undefined' && G.ABAS) || []).map((x) => x.dat || [])));
+  const data = (v) => {
+    if (typeof v === 'number' && v > 20000 && v < 80000) { const d = new Date(Date.UTC(1899, 11, 30) + Math.round(v) * 864e5); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate()); }
+    return conv(v);
+  };
   const LOAD = ({answer}) => {
     const vals = (answer && answer.values) || [];
     if (!vals.length) return {columns: [], rows: []};
@@ -28,7 +34,7 @@
     vals.slice(1).forEach((r, i) => {
       if (!r || !r.some((c) => String(c == null ? '' : c).trim() !== '')) return;
       const o = {_linha: i + 2};
-      head.forEach((h, j) => { o[h] = conv(r[j]); });
+      head.forEach((h, j) => { o[h] = DATAS.has(h) ? data(r[j]) : conv(r[j]); });
       rows.push(o);
     });
     return {columns: head, rows};
