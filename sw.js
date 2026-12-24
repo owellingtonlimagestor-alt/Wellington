@@ -1,6 +1,6 @@
 // Guarda os arquivos do app para abrir mais rápido. Os dados sempre vêm da planilha.
 // Também recebe arquivos compartilhados de outros apps (WhatsApp, banco) pelo menu "Compartilhar".
-const CACHE = 'mordomo-fiel-v13';
+const CACHE = 'mordomo-fiel-v14';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== 'mf-compartilhado' && k !== 'mf-lembretes').map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => { const c = r.clone(); caches.open(CACHE).then((ca) => ca.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request, {cache: 'no-cache'}).then((r) => { const c = r.clone(); caches.open(CACHE).then((ca) => ca.put(e.request, c)); return r; }).catch(() => caches.match(e.request)));
 });
 
 // Lembretes: o celular acorda o app de tempos em tempos; se alguma conta vence amanhã ou hoje, avisa (uma vez por dia).
