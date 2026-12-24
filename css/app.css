@@ -638,3 +638,18 @@ body, .fz, .fz-modal-c, .fz-toast, .fz-tela, .fz-tour { font-family: "Manrope", 
 @media (prefers-reduced-motion: no-preference) { .fz-tour-c > * { animation: fzsobe .35s ease-out both; } .fz-tour-c > h2 { animation-delay: .04s; } .fz-tour-c > p { animation-delay: .08s; } }
 @keyframes fzsobe { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .fz-menu-i i { color: inherit; display: grid; place-items: center; }
+
+/* Como fica o mês */
+.fz-mes .fz-sec-top { align-items: center; }
+.fz-mes-chips { display: flex; gap: 6px; }
+.fz-mes-chips .fz-chip { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.fz-mes-big { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 12px; }
+.fz-mes-big span { color: var(--mut); font-size: 13px; }
+.fz-mes-big b { font-family: var(--serif); font-size: 30px; font-weight: 600; letter-spacing: -.02em; }
+.fz-mes-ls, .fz-mes-contas { display: flex; flex-direction: column; }
+.fz-mes-l { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid #1A2640; font-size: 13.5px; }
+.fz-mes-l span { color: #CBD5E1; min-width: 0; }
+.fz-mes-l b { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; }
+.fz-mes-t { margin: 14px 0 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--mut); }
+.fz-mes-mais { font-size: 12.5px; color: var(--mut); padding-top: 6px; }
+.fz-mes .fz-hint { margin: 10px 0 0; }

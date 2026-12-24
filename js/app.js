@@ -87,7 +87,18 @@
       {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
       {k: 'data', rot: 'Quando deve entrar', tipo: 'data'},
       {k: 'titular', rot: 'Para quem', tipo: 'texto', lista: () => unicos('receitas', 'Titular')},
-    ], salvar: (v) => G.acrescentar('receber', {ID: proxId('receber', 'CR'), 'Data prevista': paraPlanilha(v.data), Origem: texto(v.origem), Titular: texto(v.titular), 'Valor previsto': v.valor, 'Situação': 'Previsto'})},
+      {k: 'vezes', rot: 'Repetir por quantos meses', tipo: 'num', padrao: () => '1', soNovo: true, dica: 'Salário ou renda que entra todo mês: coloque 12.'},
+    ], salvar: async (v) => {
+      const vezes = Math.max(1, Math.min(36, Number(v.vezes) || 1));
+      const nBase = Number(proxId('receber', 'CR').slice(2));
+      const objs = [];
+      for (let i = 0; i < vezes; i++) {
+        let iso = '';
+        if (v.data) { const d = new Date(v.data + 'T12:00:00'); const dia = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + i); d.setDate(Math.min(dia, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        objs.push({ID: 'CR' + String(nBase + i).padStart(3, '0'), 'Data prevista': paraPlanilha(iso), Origem: texto(v.origem), Titular: texto(v.titular), 'Valor previsto': v.valor, 'Situação': 'Previsto'});
+      }
+      return objs.length > 1 ? G.acrescentarVarios('receber', objs) : G.acrescentar('receber', objs[0]);
+    }},
     saldo: {tit: 'Saldo de uma conta', ico: 'banco', campos: [
       {k: 'conta', rot: 'Conta', tipo: 'texto', obrig: true, ph: 'Ex.: Nubank, Caixa, Vale-alimentação', lista: () => unicos('saldos', 'Conta')},
       {k: 'saldo', rot: 'Saldo de hoje (R$)', tipo: 'valor', obrig: true},

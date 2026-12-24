@@ -58,6 +58,63 @@
     el.replaceChildren(topo, lista);
   });
 
+  // ---------- Como fica o mês (este e os próximos) ----------
+  const FIXAS_CAT = ['Moradia', 'Contas da casa', 'Impostos e taxas', 'Dívidas e parcelas', 'Dízimo e ofertas', 'Assinaturas'];
+  const ehVale = (r) => /vale|alimenta[cç][aã]o|refei[cç][aã]o/i.test(String(r.Conta || ''));
+  function meses() {
+    const h = new Date(); const hoje = iso(h);
+    const saldo = rows('saldos').filter((r) => r.Conta && !ehVale(r)).reduce((a, r) => a + n(r.Saldo), 0);
+    const rec = rows('receber').filter((r) => r['Situação'] !== 'Recebido' && typeof r['Valor previsto'] === 'number');
+    const pag = rows('pagar').filter((r) => r['Status do pagamento'] !== 'Pago' && typeof r.Valor === 'number');
+    // Gasto do dia a dia: média dos últimos 3 meses fechados (sem contas fixas e parcelas).
+    const tot = [1, 2, 3].map((k) => { const a = iso(new Date(h.getFullYear(), h.getMonth() - k, 1)); const b = iso(new Date(h.getFullYear(), h.getMonth() - k + 1, 0)); return rows('despesas').filter((r) => typeof r['Data para análise'] === 'string' && r['Data para análise'] >= a && r['Data para análise'] <= b && !FIXAS_CAT.includes(r.Categoria) && !/conta a pagar|paguei/i.test(String(r['Observação'] || ''))).reduce((x, r) => x + n(r.Valor), 0); }).filter((v) => v > 0);
+    const dia = tot.length ? tot.reduce((a, b) => a + b, 0) / tot.length : 0;
+    const out = []; let comeca = saldo;
+    for (let k = 0; k < 3; k++) {
+      const ini = k === 0 ? '' : iso(new Date(h.getFullYear(), h.getMonth() + k, 1));
+      const fimD = new Date(h.getFullYear(), h.getMonth() + k + 1, 0); const fim = iso(fimD);
+      const dentro = (d) => (k === 0 ? !d || d <= fim : typeof d === 'string' && d >= ini && d <= fim);
+      const ent = rec.filter((r) => dentro(r['Data prevista'])); const sai = pag.filter((r) => dentro(r.Vencimento));
+      const entra = ent.reduce((a, r) => a + r['Valor previsto'], 0); const paga = sai.reduce((a, r) => a + r.Valor, 0);
+      const dd = k === 0 ? dia * (fimD.getDate() - h.getDate() + 1) / fimD.getDate() : dia;
+      const sobra = comeca + entra - paga - dd;
+      out.push({k, nome: MESES[fimD.getMonth()], ano: fimD.getFullYear(), comeca, entra, paga, dd, sobra, contas: sai.slice().sort((a, b) => b.Valor - a.Valor), hoje});
+      comeca = sobra;
+    }
+    return {out, temHist: tot.length > 0};
+  }
+  window.MF_MESES = meses;
+  const desenharMes = (el) => {
+    if (['saldos', 'pagar', 'receber', 'despesas'].some((id) => dash.data(id).status !== 'ok')) return;
+    const {out, temHist} = meses();
+    if (!out.some((m) => m.entra || m.paga) && !out[0].comeca) { el.hidden = true; return; }
+    el.hidden = false;
+    const gs = ls.get('mf-mes-sel'); let sel = gs === null ? NaN : Number(gs); if (!(sel >= 0 && sel <= 2)) sel = new Date().getDate() >= 20 ? 1 : 0;
+    const top = mk('div', 'fz-sec-top'); top.appendChild(mk('h2', null, 'Como fica o mês'));
+    const chips = mk('div', 'fz-mes-chips');
+    out.forEach((m) => { const b = mk('button', 'fz-chip' + (m.k === sel ? ' fz-on' : ''), m.nome.charAt(0).toUpperCase() + m.nome.slice(1, 3)); b.type = 'button'; b.onclick = () => { ls.set('mf-mes-sel', String(m.k)); desenharMes(el); }; chips.appendChild(b); });
+    top.appendChild(chips);
+    const m = out[sel];
+    const big = mk('div', 'fz-mes-big');
+    big.append(mk('span', null, m.sobra >= 0 ? 'Deve sobrar no fim de ' + m.nome : 'Vai faltar no fim de ' + m.nome), mk('b', m.sobra >= 0 ? 'fz-pos-t' : 'fz-neg-t', brl(Math.abs(m.sobra))));
+    const linha = (rot, v, cls) => { const d = mk('div', 'fz-mes-l'); d.append(mk('span', null, rot), mk('b', cls, v)); return d; };
+    const ls2 = [linha(sel === 0 ? 'Saldo nas contas hoje' : 'Começa com (sobra de ' + out[sel - 1].nome + ')', brl(m.comeca), m.comeca < 0 ? 'fz-neg-t' : null),
+      linha('Vai entrar', '+ ' + brl(m.entra), 'fz-pos-t'), linha('Contas a pagar', '− ' + brl(m.paga), 'fz-neg-t')];
+    if (temHist) ls2.push(linha('Dia a dia (média de mercado, lanche, transporte…)', '− ' + brl(m.dd), 'fz-mut'));
+    const box = mk('div', 'fz-mes-ls'); box.append(...ls2);
+    const extra = [];
+    if (m.contas.length) {
+      const c = mk('div', 'fz-mes-contas'); c.appendChild(mk('div', 'fz-mes-t', 'Maiores contas de ' + m.nome));
+      m.contas.slice(0, 3).forEach((r) => { const d = mk('div', 'fz-mes-l'); d.append(mk('span', null, r.Credor + (r.Vencimento ? ' · dia ' + Number(r.Vencimento.slice(8, 10)) : '')), mk('b', null, brl(r.Valor))); c.appendChild(d); });
+      if (m.contas.length > 3) c.appendChild(mk('div', 'fz-mes-mais', '+ ' + (m.contas.length - 3) + ' conta(s)'));
+      extra.push(c);
+    }
+    if (!m.entra) extra.push(mk('p', 'fz-hint', 'Nada lançado para entrar em ' + m.nome + '. Lance o salário em "Dinheiro a receber" (dá para repetir todo mês).'));
+    if (!temHist) extra.push(mk('p', 'fz-hint', 'Ainda não conta os gastos do dia a dia. Quando houver um mês de gastos lançados, o app estima sozinho.'));
+    el.replaceChildren(top, big, box, ...extra);
+  };
+  dash.draw('ini_mes', desenharMes);
+
   // ---------- Contas fixas: viram "contas a pagar" sozinhas no começo de cada mês ----------
   let lancando = false;
   async function lancarFixas() {

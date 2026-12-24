@@ -187,6 +187,10 @@
       const ev = [];
       receber.filter((r) => r['Situação'] !== 'Recebido' && typeof r['Valor previsto'] === 'number').forEach((r) => ev.push({Data: r['Data prevista'] && r['Data prevista'] > hoje ? r['Data prevista'] : hoje, Item: r.Origem || 'A receber', Tipo: 'Entra', Valor: r['Valor previsto'], 'Situação': 'A receber', o: 0}));
       pagar.filter((r) => r['Status do pagamento'] !== 'Pago' && typeof r.Valor === 'number').forEach((r) => ev.push({Data: r.Vencimento && r.Vencimento > hoje ? r.Vencimento : hoje, Item: r.Credor + (r['Descrição'] ? ' · ' + r['Descrição'] : ''), Tipo: 'Sai', Valor: r.Valor, 'Situação': r['Situação'], o: 1}));
+      // Só até o fim do próximo mês: mais longe que isso, as entradas ainda não foram lançadas e o saldo fica irreal.
+      const h = new Date(); const lim = isoD(new Date(h.getFullYear(), h.getMonth() + 2, 0));
+      const evs = ev.filter((e) => e.Data <= lim);
+      ev.length = 0; ev.push(...evs);
       ev.sort((a, b) => a.Data.localeCompare(b.Data) || a.o - b.o);
       let s = ini;
       const out = [{Data: hoje, Item: 'Saldo nas contas hoje', Tipo: 'Saldo', Valor: ini, 'Saldo depois': ini, 'Situação': 'Saldos'}];

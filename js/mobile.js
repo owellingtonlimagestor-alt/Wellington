@@ -37,7 +37,13 @@
     const msgs = [];
     if (venc.length) msgs.push(['bad', venc.length + (venc.length === 1 ? ' conta vencida' : ' contas vencidas') + ' · ' + brl(venc.reduce((x, r) => x + n(r.Valor), 0))]);
     const sp = p.filter((r) => r.Tipo !== 'Saldo');
-    if (sp.length) { const mn = sp.reduce((x, r) => (r['Saldo depois'] < x['Saldo depois'] ? r : x), sp[0]); if (mn['Saldo depois'] < 100) msgs.push([mn['Saldo depois'] < 0 ? 'bad' : 'warn', (mn['Saldo depois'] < 0 ? 'O dinheiro não fecha em ' : 'Aperto em ') + dtc(mn.Data) + ': saldo previsto de ' + brl(mn['Saldo depois'])]); }
+    if (sp.length) { const mn = sp.reduce((x, r) => (r['Saldo depois'] < x['Saldo depois'] ? r : x), sp[0]); if (mn['Saldo depois'] < 100) {
+      const ent = sp.find((r) => r.Tipo === 'Entra' && r.Data > mn.Data);
+      let t;
+      if (mn['Saldo depois'] < 0 && ent) t = 'Em ' + dtA(mn.Data) + ' faltam ' + brl(-mn['Saldo depois']) + ': as contas vencem antes de entrar ' + ent.Item + ' (' + dtA(ent.Data) + ')';
+      else t = (mn['Saldo depois'] < 0 ? 'O dinheiro não fecha em ' : 'Aperto em ') + dtA(mn.Data) + ': saldo previsto de ' + brl(mn['Saldo depois']);
+      msgs.push([mn['Saldo depois'] < 0 ? 'bad' : 'warn', t]);
+    } }
     if (!msgs.length) return;
     el.hidden = false;
     msgs.forEach(([c, t]) => { const d = document.createElement('div'); d.className = 'fz-al-' + c + '-t'; d.textContent = t; el.appendChild(d); });
@@ -66,11 +72,12 @@
   dash.draw('t_recebidas', (el) => { const m = mes(); H.tabela(el, 'receitas', (r) => r['Situação'] === 'Recebido' && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= m.ini && r['Data para análise'] <= m.fim, [
     {k: 'Origem', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc}, {k: 'Titular', cls: 'fz-mut'}, {k: 'Conta de destino', cls: 'fz-mut'}, {k: 'Valor líquido recebido', f: brl, cls: 'fz-num fz-pos-t'},
   ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])), vazio: 'Nada recebido neste mês ainda.', toque: (r) => window.FZ.editar('receitas', r)}); });
+  const dtA = (d) => (typeof d === 'string' && d.slice(0, 4) !== String(new Date().getFullYear()) ? H.dt(d) : dtc(d));
   dash.draw('pv_resumo', (el) => {
     const p = prev(); if (!p || p.length < 2) { el.textContent = 'Saldo de hoje, mais o que vai entrar, menos as contas em aberto.'; return; }
     const u = p[p.length - 1]; const sp = p.filter((r) => r.Tipo !== 'Saldo');
     const mn = sp.reduce((x, r) => (r['Saldo depois'] < x['Saldo depois'] ? r : x), sp[0]);
-    el.textContent = 'Depois de tudo, sobram ' + brl(u['Saldo depois']) + ' em ' + dtc(u.Data) + '. Mais apertado: ' + dtc(mn.Data) + ' (' + brl(mn['Saldo depois']) + ').';
+    el.textContent = 'Até ' + dtA(u.Data) + ', sobram ' + brl(u['Saldo depois']) + '. Mais apertado: ' + dtA(mn.Data) + ' (' + brl(mn['Saldo depois']) + ').';
   });
 
   // ---------- Reunião ----------
