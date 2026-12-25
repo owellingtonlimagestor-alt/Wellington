@@ -91,8 +91,10 @@
   const selCat = (val) => { const s = mk('select', 'fz-in fz-ext-s'); F.CATS.forEach((c) => { const o = mk('option', null, c); o.value = c; s.appendChild(o); }); s.value = val; s.onclick = (e) => e.stopPropagation(); return s; };
 
   // ---------- Duplicados ----------
-  const jaGasto = (data, valor) => F.rows('despesas').some((r) => r.Data === data && Math.abs((r.Valor || 0) - valor) < 0.005);
-  const jaEntrada = (data, valor) => F.rows('receitas').some((r) => r['Data do recebimento'] === data && Math.abs((r['Valor líquido recebido'] || 0) - valor) < 0.005);
+  // Mesmo valor com até 4 dias de diferença: o banco lança Pix de feriado e fim de semana no próximo dia útil.
+  const perto = (a, b) => { if (typeof a !== 'string' || typeof b !== 'string') return false; return Math.abs(new Date(a + 'T12:00:00') - new Date(b + 'T12:00:00')) <= 4 * 864e5; };
+  const jaGasto = (data, valor) => F.rows('despesas').some((r) => perto(r.Data, data) && Math.abs((r.Valor || 0) - valor) < 0.005);
+  const jaEntrada = (data, valor) => F.rows('receitas').some((r) => perto(r['Data do recebimento'], data) && Math.abs((r['Valor líquido recebido'] || 0) - valor) < 0.005);
 
   // ---------- Itens do cupom -> aba COMPRAS ----------
   const grupoItem = (d) => {
@@ -199,8 +201,9 @@
       const dup = m.valor < 0 ? jaGasto(m.data, Math.abs(m.valor)) : jaEntrada(m.data, m.valor); if (dup) nD++;
       const futuro = m.data > isoHoje();
       const lin = mk('label', 'fz-ext-i' + (dup ? ' fz-ext-dup' : ''));
-      const ck = mk('input'); ck.type = 'checkbox'; ck.checked = !dup && !futuro;
-      const info = mk('div', 'fz-ext-t'); info.append(mk('b', null, m.desc), mk('span', null, dtc(m.data) + (dup ? ' · já lançado' : futuro ? ' · agendado (ainda não aconteceu)' : '')));
+      const ck = mk('input'); ck.type = 'checkbox'; ck.checked = !dup;
+      const info = mk('div', 'fz-ext-t'); info.append(mk('b', null, m.desc), mk('span', null, dtc(m.data) + (dup ? ' · já lançado' : futuro ? ' · o banco lançou para o próximo dia útil; entra com a data de hoje' : '')));
+      if (futuro) m.data = isoHoje();
       const val = mk('span', 'fz-ext-v ' + (m.valor < 0 ? 'fz-neg-t' : 'fz-pos-t'), (m.valor < 0 ? '− ' : '+ ') + brl(Math.abs(m.valor)));
       const topo = mk('div', 'fz-ext-top'); topo.append(ck, info, val); lin.appendChild(topo);
       const sel = m.valor < 0 ? selCat(chute(m.desc)) : null; if (sel) lin.appendChild(sel);
