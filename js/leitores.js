@@ -270,7 +270,11 @@
       if (x) return {valor: num(x[1]), data: ultData};
       if (/saldo inicial.*saldo final/i.test(l) && L[i + 1]) { const vs = L[i + 1].match(DIN); if (vs && vs.length >= 2) return {valor: num(vs[vs.length - 1]), data: ultData}; }
     }
-    const comSaldo = datadas.filter((x) => x.v.length >= 2);
+    // Bradesco: linha final "Total crédito débito saldo".
+    for (let i = L.length - 1; i >= 0; i--) { if (/^\s*total\b/i.test(L[i])) { const vs = L[i].match(DIN); if (vs && vs.length >= 3) return {valor: num(vs[vs.length - 1]), data: ultData}; break; } }
+    // Linhas de movimento com valor + saldo; a data vale até aparecer a próxima (o histórico pode ocupar 2 linhas).
+    let cur = ''; const comSaldo = [];
+    L.forEach((l, i) => { const d = l.match(/^\s*(\d{2}\/\d{2}(?:\/\d{2,4})?)/); if (d) cur = iso(d[1]); const v = l.match(DIN) || []; if (cur && v.length >= 2 && !/saldo inicial|saldo anterior/i.test(l)) comSaldo.push({i, d: cur, v}); });
     if (comSaldo.length) {
       const desc = comSaldo.length > 1 && comSaldo[0].d > comSaldo[comSaldo.length - 1].d;
       const max = comSaldo.reduce((a, x) => (x.d > a ? x.d : a), '');
