@@ -304,6 +304,7 @@
     if (ehZIP(bytes) || /\.zip$/i.test(nome)) return whatsZip(bytes, nome);
     if (ehPDF(bytes) || ehImg(bytes)) return arquivoUnico(bytes, nome);
     let txt = new TextDecoder('utf-8').decode(bytes);
+    if (/^\s*\{/.test(txt) && txt.includes('"mordomo"')) return importarDados(txt);
     if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(bytes);
     const movs = MF.lerExtratoTexto(txt);
     if (movs.length) return revisarExtrato(movs, nome);
@@ -316,9 +317,60 @@
   };
   F.abrirArquivo = abrirArquivo;
 
+  // ---------- Importar um arquivo de dados do Mordomo Fiel (.json) ----------
+  // Formato: {"mordomo":1, "para":"Nome", "abas": {"saldos":[{Conta, Titular, Saldo, "Data do saldo"}], "pagar":[...], ...}}
+  const NOMES = {saldos: 'Saldos das contas', receitas: 'Entradas', despesas: 'Gastos', pagar: 'Contas a pagar', receber: 'Dinheiro a receber', cartoes: 'Cartões', dividas: 'Dívidas', metas: 'Metas', fixas: 'Contas fixas', orcamento: 'Orçamento', alimentacao: 'Compras', reuniao: 'Reunião', pendencias: 'Pendências'};
+  const CHAVE = {saldos: 'Conta', cartoes: 'Cartão', dividas: 'Credor', metas: 'Meta', fixas: 'Conta', orcamento: 'Categoria'};
+  const PREF = {despesas: 'D', receitas: 'R', pagar: 'P', receber: 'CR'};
+  const normal = (x) => String(x == null ? '' : x).trim().toLowerCase();
+  const dataIso = (x) => { const m = String(x || '').match(/^(\d{2})\/(\d{2})\/(\d{4})$/); return m ? m[3] + '-' + m[2] + '-' + m[1] : String(x || ''); };
+  function importarDados(txt) {
+    let d; try { d = JSON.parse(txt); } catch (e) { F.aviso('Arquivo de dados com defeito.', true); return; }
+    if (!d || d.mordomo !== 1 || !d.abas) { F.aviso('Esse arquivo não é do Mordomo Fiel.', true); return; }
+    const planos = [];
+    G.ABAS.forEach((a) => {
+      const lista = Array.isArray(d.abas[a.id]) ? d.abas[a.id] : []; if (!lista.length) return;
+      const exist = F.rows(a.id);
+      const novos = lista.filter((o) => {
+        if (CHAVE[a.id]) return !exist.some((r) => normal(r[CHAVE[a.id]]) === normal(o[CHAVE[a.id]]));
+        const dc = a.dat[0]; const vc = a.din[0]; const nc = a.cols.find((c) => ['Credor', 'Origem', 'Descrição', 'Produto padronizado', 'Assunto', 'Pendência'].includes(c));
+        return !exist.some((r) => (!dc || r[dc] === dataIso(o[dc])) && (!vc || Math.abs((r[vc] || 0) - (Number(o[vc]) || 0)) < 0.005) && (!nc || normal(r[nc]) === normal(o[nc])));
+      });
+      planos.push({a, novos, repetidos: lista.length - novos.length});
+    });
+    if (!planos.length) { F.aviso('O arquivo não tem lançamentos.', true); return; }
+    const tot = planos.reduce((x, p) => x + p.novos.length, 0);
+    const intro = mk('p', 'fz-hint', (d.para ? 'Dados de ' + d.para + '. ' : '') + (tot ? 'Confira e toque em Importar. Tudo vai para a sua planilha.' : 'Tudo deste arquivo já está na sua planilha.'));
+    const lista = mk('div', 'fz-imp');
+    const marcas = [];
+    planos.forEach((p) => {
+      const lab = mk('label', 'fz-imp-l'); const ck = mk('input'); ck.type = 'checkbox'; ck.checked = p.novos.length > 0; ck.disabled = !p.novos.length;
+      const t = mk('span'); t.append(mk('b', null, NOMES[p.a.id] || p.a.aba), mk('small', null, p.novos.length + (p.novos.length === 1 ? ' novo' : ' novos') + (p.repetidos ? ' · ' + p.repetidos + ' já estava(m) na planilha' : '')));
+      lab.append(ck, t); lista.appendChild(lab); marcas.push([ck, p]);
+    });
+    const err = mk('div', 'fz-f-err'); err.hidden = true;
+    const bt = mk('button', 'fz-btn', 'Importar ' + tot + ' itens'); bt.type = 'button'; bt.disabled = !tot;
+    bt.onclick = async () => {
+      bt.disabled = true;
+      try {
+        let n = 0;
+        for (const [ck, p] of marcas) {
+          if (!ck.checked || !p.novos.length) continue;
+          bt.textContent = 'Importando ' + (NOMES[p.a.id] || p.a.aba).toLowerCase() + '…';
+          let base = PREF[p.a.id] ? Number(F.proxId(p.a.id, PREF[p.a.id]).slice(PREF[p.a.id].length)) : 0;
+          const objs = p.novos.map((o) => { const x = {}; p.a.cols.forEach((c) => { if (o[c] != null) x[c] = o[c]; }); if (PREF[p.a.id]) x.ID = PREF[p.a.id] + String(base++).padStart(3, '0'); return x; });
+          await G.acrescentarVarios(p.a.id, objs); n += objs.length;
+        }
+        F.fechar(); F.aviso(n + ' itens importados'); await F.recarregar();
+      } catch (e) { bt.disabled = false; bt.textContent = 'Tentar de novo'; err.textContent = 'Não importou tudo: ' + e.message; err.hidden = false; }
+    };
+    F.abrirModal('Importar dados', [intro, lista, err, bt], 'arquivo');
+  }
+  F.importarDados = importarDados;
+
   F.extras = [
     {ico: 'camera', tit: 'Foto de comprovante', acao: () => escolher('image/*', true)},
-    {ico: 'arquivo', tit: 'PDF ou extrato', acao: () => escolher('.pdf,.ofx,.csv,.txt,application/pdf,text/csv,image/*')},
+    {ico: 'arquivo', tit: 'PDF ou extrato', acao: () => escolher('.pdf,.ofx,.csv,.txt,.json,application/pdf,text/csv,application/json,image/*')},
     {ico: 'conversa', tit: 'Conversa do WhatsApp', acao: () => escolher('.zip,application/zip')},
   ];
 

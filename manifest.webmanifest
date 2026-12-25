@@ -48,7 +48,9 @@
       ".ofx",
       ".csv",
       "text/csv",
-      "text/plain"
+      "text/plain",
+      "application/json",
+      ".json"
      ]
     }
    ]
