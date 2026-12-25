@@ -521,5 +521,5 @@
   $('#fz-mais').addEventListener('click', menu);
   window.addEventListener('load', iniciar);
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-form]'); if (b) formulario(b.getAttribute('data-form')); });
-  window.FZ = Object.assign(window.FZ || {}, {editar, cats, telaLogin, iniciar, formulario, menu, recarregar, abrirModal, fechar, aviso, rows, proxId, paraPlanilha, texto, valor, CATS, TIPO, FORMAS});
+  window.FZ = Object.assign(window.FZ || {}, {ajustarSaldo, editar, cats, telaLogin, iniciar, formulario, menu, recarregar, abrirModal, fechar, aviso, rows, proxId, paraPlanilha, texto, valor, CATS, TIPO, FORMAS});
 })();

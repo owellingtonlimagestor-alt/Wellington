@@ -249,4 +249,35 @@
       if (alvo) { alvo.cupom = c; c.pareado = true; }
     });
   };
+
+  // ---------- Saldo no fim do extrato ----------
+  // OFX: <LEDGERBAL>. PDF/CSV: "Saldo final …" ou a coluna de saldo da movimentação mais recente.
+  MF.saldoFinal = function (texto) {
+    const t = String(texto || '');
+    const num = (x) => { const neg = /-/.test(x); const v = Number(x.replace(/[^\d,]/g, '').replace(',', '.')); return neg ? -v : v; };
+    const iso = (d) => { const m = d.match(/(\d{2})\/(\d{2})(?:\/(\d{2,4}))?/); if (!m) return ''; let y = m[3] || String(new Date().getFullYear()); if (y.length === 2) y = '20' + y; return y + '-' + m[2] + '-' + m[1]; };
+    if (/<CREDITCARDMSGSRS/i.test(t)) return null;
+    let m = t.match(/<LEDGERBAL>[\s\S]*?<BALAMT>\s*(-?[\d.,]+)[\s\S]*?(?:<DTASOF>\s*(\d{8}))?/i);
+    if (m) { const v = Number(m[1].includes(',') ? m[1].replace(/\./g, '').replace(',', '.') : m[1]); const d = m[2] ? m[2].slice(0, 4) + '-' + m[2].slice(4, 6) + '-' + m[2].slice(6, 8) : ''; if (!Number.isNaN(v)) return {valor: v, data: d}; }
+    const DIN = /-?\s?R?\$?\s?-?\d{1,3}(?:\.\d{3})*,\d{2}/g;
+    const L = t.split(/\r?\n/);
+    // Datas das movimentações (para dizer de quando é o saldo)
+    const datadas = []; L.forEach((l, i) => { const d = l.match(/^\s*(\d{2}\/\d{2}(?:\/\d{2,4})?)/); if (d) datadas.push({i, l, d: iso(d[1]), v: l.match(DIN) || []}); });
+    const ultData = datadas.reduce((a, x) => (x.d > a ? x.d : a), '');
+    for (let i = L.length - 1; i >= 0; i--) {
+      const l = L[i];
+      let x = l.match(/saldo final(?: do per[ií]odo)?\s*:?\s*(-?\s?R?\$?\s?-?\d{1,3}(?:\.\d{3})*,\d{2})/i);
+      if (x) return {valor: num(x[1]), data: ultData};
+      if (/saldo inicial.*saldo final/i.test(l) && L[i + 1]) { const vs = L[i + 1].match(DIN); if (vs && vs.length >= 2) return {valor: num(vs[vs.length - 1]), data: ultData}; }
+    }
+    const comSaldo = datadas.filter((x) => x.v.length >= 2);
+    if (comSaldo.length) {
+      const desc = comSaldo.length > 1 && comSaldo[0].d > comSaldo[comSaldo.length - 1].d;
+      const max = comSaldo.reduce((a, x) => (x.d > a ? x.d : a), '');
+      const doDia = comSaldo.filter((x) => x.d === max);
+      const alvo = desc ? doDia[0] : doDia[doDia.length - 1];
+      return {valor: num(alvo.v[alvo.v.length - 1]), data: max};
+    }
+    return null;
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

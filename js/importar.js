@@ -126,7 +126,7 @@
     try {
       pr.txt('Lendo…'); pr.pct(0.3);
       const d = await lerDocumento(bytes);
-      if (d.tipo === 'extrato' && d.linhas) { const movs = MF.extratoPDF(d.linhas); if (movs.length) { revisarExtrato(movs, nome || 'extrato.pdf'); return; } }
+      if (d.tipo === 'extrato' && d.linhas) { const movs = MF.extratoPDF(d.linhas); if (movs.length) { revisarExtrato(movs, nome || 'extrato.pdf', MF.saldoFinal(MF.textoDeLinhas(d.linhas)), MF.textoDeLinhas(d.linhas)); return; } }
       if (d.tipo === 'nfce') { revisarCupom(MF.lerNFCe(d.linhas, d.linhas ? null : d.texto), d); return; }
       abrirComprovante(MF.lerComprovante(d.texto), d);
     } catch (e) { F.fechar(); F.aviso('Não deu para ler: ' + e.message, true); }
@@ -170,11 +170,30 @@
   }
 
   // ---------- Extrato ----------
-  function revisarExtrato(movs, nome) {
-    const conta = mk('input', 'fz-in'); conta.placeholder = 'Ex.: Nubank';
-    const dl = mk('datalist'); dl.id = 'dl-ext-conta'; conta.setAttribute('list', dl.id);
-    [...new Set(F.rows('saldos').map((r) => r.Conta).filter(Boolean))].forEach((c) => { const o = mk('option'); o.value = c; dl.appendChild(o); });
-    const labC = mk('label', 'fz-f'); labC.append(mk('span', 'fz-f-l', 'De qual conta é este extrato?'), conta, dl);
+  function revisarExtrato(movs, nome, saldo, texto) {
+    // Conta do extrato: escolhe sozinho pelo nome do banco que aparece no arquivo.
+    const contas = [...new Set(F.rows('saldos').map((r) => r.Conta).filter((c) => c && !/vale|alimenta/i.test(String(c))))];
+    const fonte = String(nome || '') + ' ' + String(texto || '').slice(0, 3000);
+    const BANCOS = ['Bradesco', 'Santander', 'Nubank', 'Itaú', 'Itau', 'Caixa', 'Banco do Brasil', 'Inter', 'PicPay', 'Mercado Pago', 'C6', 'Sicredi', 'Sicoob', 'BTN', 'Neon', 'PagBank'];
+    const banco = BANCOS.find((b) => new RegExp('(^|[^a-zà-ú])' + b.replace(/ /g, '\\s*') + '($|[^a-zà-ú])', 'i').test(fonte));
+    const conta = mk('select', 'fz-in');
+    const opts = contas.slice(); if (banco && !opts.some((c) => c.toLowerCase().includes(banco.toLowerCase()))) opts.push(banco);
+    opts.forEach((c) => { const o = mk('option', null, c); o.value = c; conta.appendChild(o); });
+    const oN = mk('option', null, 'Outra conta…'); oN.value = '__nova'; conta.appendChild(oN);
+    const nova = mk('input', 'fz-in'); nova.placeholder = 'Nome da conta (ex.: Nubank)'; nova.hidden = true;
+    const pre = banco && opts.find((c) => c.toLowerCase().includes(banco.toLowerCase()));
+    if (pre) conta.value = pre; else if (!opts.length) { conta.value = '__nova'; nova.hidden = false; }
+    conta.addEventListener('change', () => { nova.hidden = conta.value !== '__nova'; });
+    const contaNome = () => (conta.value === '__nova' ? nova.value.trim() : conta.value);
+    const labC = mk('label', 'fz-f'); labC.append(mk('span', 'fz-f-l', 'De qual conta é este extrato?'), conta, nova);
+    let ckSaldo = null; const extras = [];
+    if (saldo && typeof saldo.valor === 'number') {
+      const dataS = saldo.data || movs.reduce((a, m) => (m.data > a ? m.data : a), '');
+      saldo.data = dataS;
+      const box = mk('label', 'fz-f fz-f-chk'); ckSaldo = mk('input'); ckSaldo.type = 'checkbox'; ckSaldo.checked = true;
+      box.append(ckSaldo, mk('span', null, 'Atualizar o saldo da conta para ' + brl(saldo.valor) + (dataS ? ' (saldo do extrato em ' + dtc(dataS) + ')' : ' (saldo no fim do extrato)')));
+      extras.push(box);
+    }
     const lista = mk('div', 'fz-ext-l'); let nD = 0;
     const itens = movs.slice().sort((a, b) => a.data.localeCompare(b.data)).map((m) => {
       const dup = m.valor < 0 ? jaGasto(m.data, Math.abs(m.valor)) : jaEntrada(m.data, m.valor); if (dup) nD++;
@@ -190,20 +209,38 @@
     const bt = mk('button', 'fz-btn', 'Lançar as marcadas'); bt.type = 'button';
     bt.onclick = async () => {
       const marc = itens.filter((x) => x.ck.checked);
-      if (!marc.length) { F.aviso('Nenhuma movimentação marcada.', true); return; }
+      const querSaldo = ckSaldo && ckSaldo.checked && contaNome();
+      if (!marc.length && !querSaldo) { F.aviso('Nenhuma movimentação marcada.', true); return; }
       bt.disabled = true; bt.textContent = 'Lançando ' + marc.length + '…';
       try {
         let nd = Number(String(F.proxId('despesas', 'D')).slice(1)); let nr = Number(String(F.proxId('receitas', 'R')).slice(1));
         const gastos = []; const entradas = [];
         marc.forEach(({m, sel}) => {
-          if (m.valor < 0) gastos.push({ID: 'D' + String(nd++).padStart(3, '0'), Data: F.paraPlanilha(m.data), Categoria: sel.value, 'Descrição': F.texto(m.desc), Valor: Math.abs(m.valor), 'Forma de pagamento': /pix/i.test(m.desc) ? 'Pix' : /d[eé]bito/i.test(m.desc) ? 'Cartão de débito' : '', Tipo: F.TIPO[sel.value] || 'Discricionária', 'Observação': 'Extrato ' + F.texto(conta.value || '')});
-          else entradas.push({ID: 'R' + String(nr++).padStart(3, '0'), 'Data do recebimento': F.paraPlanilha(m.data), Origem: F.texto(m.desc), Tipo: 'Outros', 'Valor líquido recebido': m.valor, 'Conta de destino': F.texto(conta.value || ''), 'Situação': 'Recebido', 'Observação': 'Extrato'});
+          if (m.valor < 0) gastos.push({ID: 'D' + String(nd++).padStart(3, '0'), Data: F.paraPlanilha(m.data), Categoria: sel.value, 'Descrição': F.texto(m.desc), Valor: Math.abs(m.valor), 'Forma de pagamento': /pix/i.test(m.desc) ? 'Pix' : /d[eé]bito/i.test(m.desc) ? 'Cartão de débito' : '', Tipo: F.TIPO[sel.value] || 'Discricionária', 'Observação': 'Extrato ' + F.texto(contaNome() || '')});
+          else entradas.push({ID: 'R' + String(nr++).padStart(3, '0'), 'Data do recebimento': F.paraPlanilha(m.data), Origem: F.texto(m.desc), Tipo: 'Outros', 'Valor líquido recebido': m.valor, 'Conta de destino': F.texto(contaNome() || ''), 'Situação': 'Recebido', 'Observação': 'Extrato'});
         });
-        await G.acrescentarVarios('despesas', gastos); await G.acrescentarVarios('receitas', entradas);
-        F.fechar(); F.aviso('' + gastos.length + ' gastos e ' + entradas.length + ' entradas lançados'); await F.recarregar();
+        if (gastos.length) await G.acrescentarVarios('despesas', gastos);
+        if (entradas.length) await G.acrescentarVarios('receitas', entradas);
+        let msg = gastos.length + ' gastos e ' + entradas.length + ' entradas lançados';
+        if (querSaldo) {
+          // O saldo vem do próprio extrato: é o número que o banco mostra.
+          const ex = F.rows('saldos').find((r) => String(r.Conta || '').trim().toLowerCase() === contaNome().toLowerCase());
+          const dsEx = ex && typeof ex['Data do saldo'] === 'string' ? ex['Data do saldo'] : '';
+          if (dsEx && saldo.data && dsEx > saldo.data) { msg += ' · saldo não mudou: o extrato é de ' + dtc(saldo.data) + ' e o saldo da conta é mais recente'; F.fechar(); F.aviso(msg); await F.recarregar(); return; }
+          const obj = {Saldo: saldo.valor, 'Data do saldo': F.paraPlanilha(saldo.data || new Date().toISOString().slice(0, 10))};
+          if (ex) await G.alterar('saldos', ex._linha, obj); else await G.acrescentar('saldos', Object.assign({Conta: F.texto(contaNome())}, obj));
+          msg += ' · saldo do ' + contaNome() + ': ' + brl(saldo.valor);
+        } else if (contaNome() && F.ajustarSaldo) {
+          // Sem saldo no extrato: soma e subtrai as movimentações no saldo da conta.
+          const ex = F.rows('saldos').find((r) => String(r.Conta || '').trim().toLowerCase() === contaNome().toLowerCase());
+          const ds = ex && typeof ex['Data do saldo'] === 'string' ? ex['Data do saldo'] : '';
+          const liq = marc.filter((x) => !ds || x.m.data >= ds).reduce((a, x) => a + x.m.valor, 0);
+          if (liq) await F.ajustarSaldo(contaNome(), Math.round(liq * 100) / 100);
+        }
+        F.fechar(); F.aviso(msg); await F.recarregar();
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar as marcadas'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('Conferir o extrato', [resumo, labC, lista, bt], 'arquivo');
+    F.abrirModal('Conferir o extrato', [resumo, labC, ...extras, lista, bt], 'arquivo');
   }
 
   // ---------- Conversa do WhatsApp (.zip) ----------
@@ -266,6 +303,9 @@
       const sel = selCat(c.cat || (c.cupom ? (chute(c.cupom.loja) === 'Outros' ? 'Alimentação' : chute(c.cupom.loja)) : chute(c.para))); lin.appendChild(sel);
       lst.appendChild(lin); return {c, ck, sel};
     });
+    const contasW = F.rows('saldos').map((r) => r.Conta).filter((x) => x && !/vale|alimenta/i.test(String(x)));
+    const contaW = mk('select', 'fz-in'); contasW.concat(['Não mexer no saldo']).forEach((x) => { const o = mk('option', null, x); o.value = x; contaW.appendChild(o); });
+    const labW = mk('label', 'fz-f'); labW.append(mk('span', 'fz-f-l', 'Os Pix e débitos saíram de qual conta?'), contaW, mk('span', 'fz-f-d', 'O saldo dessa conta diminui sozinho.'));
     const guardar = mk('input'); guardar.type = 'checkbox'; guardar.checked = true;
     const labS = mk('label', 'fz-ck'); labS.append(guardar, mk('span', null, 'Guardar os comprovantes no meu Drive (pasta Mordomo Fiel - Comprovantes)'));
     const nC = comps.filter((c) => c.cupom).length;
@@ -282,10 +322,15 @@
           let obs = '';
           if (guardar.checked && c.d && c.d.blob) { try { obs = await G.enviarArquivo(c.d.blob, (c.soCupom ? 'cupom ' : 'comprovante ') + (c.data || '') + ' ' + String(c.valor).replace('.', ',') + (c.d.ext || '')); } catch (e) {} }
           if (guardar.checked && c.cupom && !c.soCupom && c.cupom.d && c.cupom.d.blob) { try { const l2 = await G.enviarArquivo(c.cupom.d.blob, 'cupom ' + (c.data || '') + (c.cupom.d.ext || '')); obs = obs ? obs + ' | cupom: ' + l2 : l2; } catch (e) {} }
-          gastos.push({ID: 'D' + String(nd++).padStart(3, '0'), Data: F.paraPlanilha(c.data || isoHoje()), 'Quem pagou': F.texto(c.quem || ''), Categoria: sel.value, Subcategoria: c.cupom && sel.value === 'Alimentação' ? 'Supermercado' : '', 'Descrição': F.texto(c.para || 'Pagamento'), Valor: c.valor, 'Forma de pagamento': c.forma || '', Tipo: F.TIPO[sel.value] || 'Discricionária', 'Observação': obs});
+          const mexe = contasW.includes(contaW.value) && !/cr[eé]dito|vale/i.test(String(c.forma || ''));
+          gastos.push({ID: 'D' + String(nd++).padStart(3, '0'), Data: F.paraPlanilha(c.data || isoHoje()), 'Quem pagou': F.texto(c.quem || ''), Categoria: sel.value, Subcategoria: c.cupom && sel.value === 'Alimentação' ? 'Supermercado' : '', 'Descrição': F.texto(c.para || 'Pagamento'), Valor: c.valor, 'Forma de pagamento': c.forma || '', Tipo: F.TIPO[sel.value] || 'Discricionária', 'Observação': [obs, mexe ? 'Saiu de: ' + contaW.value : ''].filter(Boolean).join(' · '), _mexe: mexe, _data: c.data || isoHoje()});
           if (c.cupom) compras.push(...itensParaCompras(c.cupom));
         }
+        const exW = F.rows('saldos').find((r) => r.Conta === contaW.value); const dsW = exW && typeof exW['Data do saldo'] === 'string' ? exW['Data do saldo'] : '';
+        const tiraW = gastos.filter((g) => g._mexe && (!dsW || g._data >= dsW)).reduce((a, g) => a + (Number(g.Valor) || 0), 0);
+        gastos.forEach((g) => { delete g._mexe; delete g._data; });
         await G.acrescentarVarios('despesas', gastos);
+        if (tiraW && F.ajustarSaldo) await F.ajustarSaldo(contaW.value, -Math.round(tiraW * 100) / 100);
         if (compras.length) await G.acrescentarVarios('alimentacao', compras);
         const ultData = lista.map((n) => (chat[n] || {}).data).filter(Boolean).sort().pop();
         if (ultData) { try { localStorage.setItem('mf-whats-ate', ultData); } catch (e) {} }
@@ -294,7 +339,7 @@
         if (extratos.length) revisarExtrato(extratos, 'extrato da conversa');
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar os marcados'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('Conferir os comprovantes', [resumo, lst, labS, bt], 'conversa');
+    F.abrirModal('Conferir os comprovantes', [resumo, ...(contasW.length ? [labW] : []), lst, labS, bt], 'conversa');
   }
 
   // ---------- Entrada única: decide pelo tipo do arquivo ----------
@@ -307,7 +352,7 @@
     if (/^\s*\{/.test(txt) && txt.includes('"mordomo"')) return importarDados(txt);
     if (txt.includes('\uFFFD')) txt = new TextDecoder('windows-1252').decode(bytes);
     const movs = MF.lerExtratoTexto(txt);
-    if (movs.length) return revisarExtrato(movs, nome);
+    if (movs.length) return revisarExtrato(movs, nome, MF.saldoFinal(txt), txt);
     F.aviso('Não reconheci esse arquivo. Envie foto, PDF, extrato (OFX/CSV) ou a conversa do WhatsApp (.zip).', true);
   }
   const escolher = (accept, capture) => {
