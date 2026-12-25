@@ -662,3 +662,6 @@ body, .fz, .fz-modal-c, .fz-toast, .fz-tela, .fz-tour { font-family: "Manrope", 
 .fz-imp-l input { width: 20px; height: 20px; accent-color: #E9B949; }
 .fz-imp-l span { display: flex; flex-direction: column; gap: 2px; }
 .fz-imp-l b { font-size: 14.5px; } .fz-imp-l small { color: var(--mut); font-size: 12.5px; }
+
+.fz-m-pe { position: sticky; top: -18px; z-index: 2; background: #121A2B; padding: 8px 0 10px; margin: 4px 0 6px; box-shadow: 0 8px 12px -8px rgba(0,0,0,.6); }
+.fz-m-pe .fz-btn { width: 100%; }

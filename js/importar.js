@@ -258,7 +258,8 @@
         F.fechar(); F.aviso(msg); await F.recarregar();
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar as marcadas'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('Conferir o extrato', [resumo, labC, ...extras, lista, bt, desfaz], 'arquivo');
+    const pe = mk('div', 'fz-m-pe'); pe.append(bt);
+    F.abrirModal('Conferir o extrato', [resumo, labC, ...extras, pe, lista, desfaz], 'arquivo');
   }
 
   // ---------- Conversa do WhatsApp (.zip) ----------
@@ -357,7 +358,8 @@
         if (extratos.length) revisarExtrato(extratos, 'extrato da conversa');
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar os marcados'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('Conferir os comprovantes', [resumo, ...(contasW.length ? [labW] : []), lst, labS, bt], 'conversa');
+    const peW = mk('div', 'fz-m-pe'); peW.append(bt);
+    F.abrirModal('Conferir os comprovantes', [resumo, ...(contasW.length ? [labW] : []), labS, peW, lst], 'conversa');
   }
 
   // ---------- Entrada única: decide pelo tipo do arquivo ----------
