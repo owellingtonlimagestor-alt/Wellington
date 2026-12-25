@@ -210,7 +210,21 @@
       lista.appendChild(lin); return {m, ck, sel};
     });
     const resumo = mk('p', 'fz-hint', movs.length + ' movimentações em "' + nome + '"' + (nD ? ' · ' + nD + ' já estavam lançadas (desmarcadas)' : '') + '. Saídas viram gastos; entradas viram dinheiro que entrou. Confira a categoria de cada gasto.');
-    const bt = mk('button', 'fz-btn', 'Lançar as marcadas'); bt.type = 'button';
+    const bt = mk('button', 'fz-btn', nD === movs.length ? 'Só atualizar o saldo' : 'Lançar as marcadas'); bt.type = 'button';
+    // Desfazer: apaga o que já tinha entrado deste extrato, para importar de novo do zero.
+    const veioDoExtrato = (id, r) => /extrato/i.test(String(r['Observação'] || '')) && movs.some((m) => (m.valor < 0) === (id === 'despesas') && perto(id === 'despesas' ? r.Data : r['Data do recebimento'], m.data) && Math.abs((id === 'despesas' ? r.Valor : r['Valor líquido recebido']) - Math.abs(m.valor)) < 0.005);
+    const antigos = [].concat(F.rows('despesas').filter((r) => veioDoExtrato('despesas', r)).map((r) => ['despesas', r]), F.rows('receitas').filter((r) => veioDoExtrato('receitas', r)).map((r) => ['receitas', r]));
+    const desfaz = mk('button', 'fz-btn fz-btn-del'); desfaz.type = 'button'; desfaz.hidden = !antigos.length;
+    const desfazT = document.createTextNode('Apagar os ' + antigos.length + ' lançamentos que vieram deste extrato');
+    desfaz.append(window.IC('lixeira'), desfazT);
+    desfaz.onclick = async () => {
+      if (desfaz.dataset.ok !== '1') { desfaz.dataset.ok = '1'; desfazT.textContent = 'Toque de novo para apagar ' + antigos.length + ' lançamentos'; return; }
+      desfaz.disabled = true; desfazT.textContent = 'Apagando…';
+      try {
+        for (const id of ['despesas', 'receitas']) { const ls = antigos.filter((x) => x[0] === id).map((x) => x[1]._linha).sort((a, b) => b - a); for (const l of ls) await G.apagar(id, l); }
+        F.fechar(); await F.recarregar(); F.aviso(antigos.length + ' lançamentos do extrato apagados. Pode importar de novo.');
+      } catch (e) { desfaz.disabled = false; desfazT.textContent = 'Tentar apagar de novo'; F.aviso('Não apagou: ' + e.message, true); }
+    };
     bt.onclick = async () => {
       const marc = itens.filter((x) => x.ck.checked);
       const querSaldo = ckSaldo && ckSaldo.checked && contaNome();
@@ -244,7 +258,7 @@
         F.fechar(); F.aviso(msg); await F.recarregar();
       } catch (e) { bt.disabled = false; bt.textContent = 'Lançar as marcadas'; F.aviso('Não lançou: ' + e.message, true); }
     };
-    F.abrirModal('Conferir o extrato', [resumo, labC, ...extras, lista, bt], 'arquivo');
+    F.abrirModal('Conferir o extrato', [resumo, labC, ...extras, lista, bt, desfaz], 'arquivo');
   }
 
   // ---------- Conversa do WhatsApp (.zip) ----------
