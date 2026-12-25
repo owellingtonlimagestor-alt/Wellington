@@ -188,7 +188,7 @@
     const labC = mk('label', 'fz-f'); labC.append(mk('span', 'fz-f-l', 'De qual conta é este extrato?'), conta, nova);
     let ckSaldo = null; const extras = [];
     if (saldo && typeof saldo.valor === 'number') {
-      const dataS = saldo.data || movs.reduce((a, m) => (m.data > a ? m.data : a), '');
+      let dataS = saldo.data || movs.reduce((a, m) => (m.data > a ? m.data : a), ''); if (dataS > isoHoje()) dataS = isoHoje();
       saldo.data = dataS;
       const box = mk('label', 'fz-f fz-f-chk'); ckSaldo = mk('input'); ckSaldo.type = 'checkbox'; ckSaldo.checked = true;
       box.append(ckSaldo, mk('span', null, 'Atualizar o saldo da conta para ' + brl(saldo.valor) + (dataS ? ' (saldo do extrato em ' + dtc(dataS) + ')' : ' (saldo no fim do extrato)')));
@@ -197,9 +197,10 @@
     const lista = mk('div', 'fz-ext-l'); let nD = 0;
     const itens = movs.slice().sort((a, b) => a.data.localeCompare(b.data)).map((m) => {
       const dup = m.valor < 0 ? jaGasto(m.data, Math.abs(m.valor)) : jaEntrada(m.data, m.valor); if (dup) nD++;
+      const futuro = m.data > isoHoje();
       const lin = mk('label', 'fz-ext-i' + (dup ? ' fz-ext-dup' : ''));
-      const ck = mk('input'); ck.type = 'checkbox'; ck.checked = !dup;
-      const info = mk('div', 'fz-ext-t'); info.append(mk('b', null, m.desc), mk('span', null, dtc(m.data) + (dup ? ' · já lançado' : '')));
+      const ck = mk('input'); ck.type = 'checkbox'; ck.checked = !dup && !futuro;
+      const info = mk('div', 'fz-ext-t'); info.append(mk('b', null, m.desc), mk('span', null, dtc(m.data) + (dup ? ' · já lançado' : futuro ? ' · agendado (ainda não aconteceu)' : '')));
       const val = mk('span', 'fz-ext-v ' + (m.valor < 0 ? 'fz-neg-t' : 'fz-pos-t'), (m.valor < 0 ? '− ' : '+ ') + brl(Math.abs(m.valor)));
       const topo = mk('div', 'fz-ext-top'); topo.append(ck, info, val); lin.appendChild(topo);
       const sel = m.valor < 0 ? selCat(chute(m.desc)) : null; if (sel) lin.appendChild(sel);
