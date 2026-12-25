@@ -38,6 +38,23 @@
   const cats = (extra) => { const vistos = new Set(CATS.map((c) => c.toLowerCase())); const out = CATS.slice(); ['despesas', 'pagar', 'fixas', 'orcamento'].forEach((id) => rows(id).forEach((r) => { const c = typeof r.Categoria === 'string' ? r.Categoria.trim() : ''; if (c && !vistos.has(c.toLowerCase())) { vistos.add(c.toLowerCase()); out.splice(out.length - 1, 0, c); } })); if (extra && !vistos.has(String(extra).toLowerCase())) out.splice(out.length - 1, 0, extra); return out; };
   const meuNome = () => { try { return localStorage.getItem('pf-nome') || ''; } catch (e) { return ''; } };
   const fmtV = (v) => (typeof v === 'number' ? v.toFixed(2).replace('.', ',') : '');
+  // ---------- Saldo das contas acompanha os lançamentos ----------
+  const SEM_CONTA = 'Não mexer no saldo';
+  const contasBanco = () => rows('saldos').map((r) => r.Conta).filter((c) => c && !/vale|alimenta[cç][aã]o|refei[cç][aã]o/i.test(String(c)));
+  const opsConta = () => contasBanco().concat([SEM_CONTA]);
+  const contaPadrao = () => contasBanco()[0] || SEM_CONTA;
+  const achaConta = (nome) => rows('saldos').find((r) => String(r.Conta || '').trim().toLowerCase() === String(nome || '').trim().toLowerCase());
+  // Soma (ou subtrai) no saldo da conta, se o movimento é do dia do saldo em diante (senão o saldo informado já contava com ele).
+  async function ajustarSaldo(conta, delta, dataMov) {
+    const r = achaConta(conta); if (!r || !delta) return false;
+    const dSaldo = typeof r['Data do saldo'] === 'string' ? r['Data do saldo'] : '';
+    if (dataMov && dSaldo && dataMov < dSaldo) return false;
+    const novo = Math.round(((typeof r.Saldo === 'number' ? r.Saldo : 0) + delta) * 100) / 100;
+    await G.alterar('saldos', r._linha, {Saldo: novo});
+    r.Saldo = novo; return true;
+  }
+  const contaDaDespesa = (r) => { const m = String(r['Observação'] || '').match(/Saiu de: ([^·]+)/); return m ? m[1].trim() : ''; };
+  const juntaObs = (a, b) => [a, b].filter(Boolean).join(' · ');
   const FORMAS = ['Pix', 'Cartão de débito', 'Cartão de crédito', 'Dinheiro', 'Boleto', 'Vale-alimentação'];
   const CATS_COMPRA = ['Hortifruti', 'Alimentos básicos', 'Laticínios', 'Carnes e proteínas', 'Bebidas', 'Lanches e guloseimas', 'Higiene pessoal', 'Produtos de limpeza', 'Saúde', 'Material escolar', 'Outros'];
 
@@ -51,11 +68,14 @@
       {k: 'sub', rot: 'Detalhe (opcional)', tipo: 'texto', lista: (v) => SUBS[v.cat] || unicos('despesas', 'Subcategoria')},
       {k: 'quem', rot: 'Quem pagou', tipo: 'texto', padrao: meuNome, lista: () => unicos('despesas', 'Quem pagou')},
       {k: 'forma', rot: 'Como pagou', tipo: 'sel', ops: () => FORMAS},
+      {k: 'conta', rot: 'Saiu de qual conta', tipo: 'sel', ops: opsConta, padrao: contaPadrao, soNovo: true, dica: 'O saldo dessa conta diminui sozinho. Cartão de crédito: escolha "Não mexer no saldo".'},
     ], salvar: async (v) => {
       let obs = '';
       const anexo = window.FZ && window.FZ.anexo;
       if (anexo) { try { obs = await G.enviarArquivo(anexo.blob, 'comprovante ' + v.data + ' ' + String(v.valor).replace('.', ',') + (anexo.ext || '.jpg')); } catch (e) { obs = ''; } window.FZ.anexo = null; }
-      return G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: v.cat, Subcategoria: texto(v.sub), 'Descrição': texto(v.desc), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[v.cat] || 'Discricionária', 'Observação': obs});
+      const mexe = v.conta && v.conta !== SEM_CONTA && v.forma !== 'Cartão de crédito' && v.forma !== 'Vale-alimentação';
+      await G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: v.cat, Subcategoria: texto(v.sub), 'Descrição': texto(v.desc), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[v.cat] || 'Discricionária', 'Observação': juntaObs(obs, mexe ? 'Saiu de: ' + v.conta : '')});
+      if (mexe) await ajustarSaldo(v.conta, -v.valor, v.data);
     }},
     receita: {tit: 'Dinheiro que entrou', ico: 'entrada', campos: [
       {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
@@ -63,8 +83,12 @@
       {k: 'data', rot: 'Data', tipo: 'data', padrao: hoje},
       {k: 'tipo', rot: 'Tipo', tipo: 'sel', ops: () => ['Salário', 'Renda extra', '13º / Férias', 'Benefício', 'Outros']},
       {k: 'titular', rot: 'De quem', tipo: 'texto', lista: () => unicos('receitas', 'Titular')},
-      {k: 'conta', rot: 'Caiu em qual conta', tipo: 'texto', lista: () => unicos('saldos', 'Conta')},
-    ], salvar: (v) => G.acrescentar('receitas', {ID: proxId('receitas', 'R'), 'Data do recebimento': paraPlanilha(v.data), Titular: texto(v.titular), Origem: texto(v.origem), Tipo: v.tipo, 'Valor líquido recebido': v.valor, 'Conta de destino': texto(v.conta), 'Situação': 'Recebido'})},
+      {k: 'conta', rot: 'Caiu em qual conta', tipo: 'sel', ops: opsConta, padrao: contaPadrao, dica: 'O saldo dessa conta aumenta sozinho.'},
+    ], salvar: async (v) => {
+      const c = v.conta === SEM_CONTA ? '' : v.conta;
+      await G.acrescentar('receitas', {ID: proxId('receitas', 'R'), 'Data do recebimento': paraPlanilha(v.data), Titular: texto(v.titular), Origem: texto(v.origem), Tipo: v.tipo, 'Valor líquido recebido': v.valor, 'Conta de destino': texto(c), 'Situação': 'Recebido'});
+      if (c) await ajustarSaldo(c, v.valor, v.data);
+    }},
     pagar: {tit: 'Conta a pagar', ico: 'calendario', campos: [
       {k: 'credor', rot: 'Para quem', tipo: 'texto', obrig: true, ph: 'Ex.: energia, aluguel, loja', lista: () => unicos('pagar', 'Credor')},
       {k: 'valor', rot: 'Valor (R$)', tipo: 'valor', obrig: true},
@@ -210,7 +234,7 @@
     despesas: {form: 'gasto', nome: (r) => r['Descrição'], pre: (r) => ({valor: fmtV(r.Valor), desc: r['Descrição'], data: r['Data para análise'], cat: r.Categoria, sub: r.Subcategoria, quem: r['Quem pagou'], forma: r['Forma de pagamento']}),
       obj: (v) => ({Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: v.cat, Subcategoria: texto(v.sub), 'Descrição': texto(v.desc), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO_DE(v.cat)})},
     receitas: {form: 'receita', nome: (r) => r.Origem, pre: (r) => ({valor: fmtV(r['Valor líquido recebido']), origem: r.Origem, data: r['Data para análise'], tipo: r.Tipo, titular: r.Titular, conta: r['Conta de destino']}),
-      obj: (v) => ({'Data do recebimento': paraPlanilha(v.data), Titular: texto(v.titular), Origem: texto(v.origem), Tipo: v.tipo, 'Valor líquido recebido': v.valor, 'Conta de destino': texto(v.conta)})},
+      obj: (v) => ({'Data do recebimento': paraPlanilha(v.data), Titular: texto(v.titular), Origem: texto(v.origem), Tipo: v.tipo, 'Valor líquido recebido': v.valor, 'Conta de destino': texto(v.conta === SEM_CONTA ? '' : v.conta)})},
     pagar: {form: 'pagar', nome: (r) => r.Credor, pre: (r) => ({credor: r.Credor, valor: fmtV(r.Valor), venc: r.Vencimento, cat: r.Categoria, desc: r['Descrição']}),
       obj: (v) => ({Vencimento: paraPlanilha(v.venc), Credor: texto(v.credor), 'Descrição': texto(v.desc), Categoria: v.cat, Valor: v.valor})},
     receber: {form: 'receber', nome: (r) => r.Origem, pre: (r) => ({origem: r.Origem, valor: fmtV(r['Valor previsto']), data: r['Data prevista'], titular: r.Titular}),
@@ -319,7 +343,11 @@
     form.append(err, bt);
     if (ed) {
       const del = mk('button', 'fz-btn fz-btn-del'); del.type = 'button'; del.append(window.IC('lixeira'), document.createTextNode('Apagar este lançamento'));
-      del.onclick = () => confirmar('Apagar?', 'Apagar "' + (ed.E.nome(ed.r) || 'este lançamento') + '" da planilha? Não dá para desfazer.', 'Apagar', () => G.apagar(ed.id, ed.r._linha));
+      del.onclick = () => confirmar('Apagar?', 'Apagar "' + (ed.E.nome(ed.r) || 'este lançamento') + '" da planilha? Não dá para desfazer.', 'Apagar', async () => {
+        await G.apagar(ed.id, ed.r._linha);
+        if (ed.id === 'despesas' && contaDaDespesa(ed.r) && typeof ed.r.Valor === 'number') await ajustarSaldo(contaDaDespesa(ed.r), ed.r.Valor, ed.r['Data para análise']);
+        if (ed.id === 'receitas' && ed.r['Conta de destino'] && typeof ed.r['Valor líquido recebido'] === 'number') await ajustarSaldo(ed.r['Conta de destino'], -ed.r['Valor líquido recebido'], ed.r['Data para análise']);
+      });
       form.appendChild(del);
     }
     form.addEventListener('submit', async (e) => {
@@ -335,6 +363,15 @@
         if (ed) {
           const obj = ed.E.obj(v);
           await G.alterar(ed.id, ed.r._linha, obj);
+          if (ed.id === 'despesas' || ed.id === 'receitas') {
+            const antes = ed.id === 'despesas' ? ed.r.Valor : ed.r['Valor líquido recebido'];
+            const conta = ed.id === 'despesas' ? contaDaDespesa(ed.r) : ed.r['Conta de destino'];
+            const novoV = typeof v.valor === 'number' ? v.valor : 0; const velhoV = typeof antes === 'number' ? antes : 0;
+            const novaC = ed.id === 'receitas' ? (v.conta === SEM_CONTA ? '' : v.conta) : conta;
+            const dm = ed.r['Data para análise'];
+            if (ed.id === 'receitas' && String(novaC || '').toLowerCase() !== String(conta || '').toLowerCase()) { if (conta) await ajustarSaldo(conta, -velhoV, dm); if (novaC) await ajustarSaldo(novaC, novoV, dm); }
+            else if (conta && novoV !== velhoV) await ajustarSaldo(conta, ed.id === 'despesas' ? velhoV - novoV : novoV - velhoV, dm);
+          }
           if (todas && todas.checked) {
             const campos = ed.id === 'pagar' ? ['Credor', 'Categoria', 'Valor'] : ['Origem', 'Titular', 'Valor previsto'];
             const parte = {}; campos.forEach((c) => { parte[c] = obj[c]; });
@@ -363,19 +400,23 @@
     {k: 'data', rot: 'Data do pagamento', tipo: 'data', padrao: hoje},
     {k: 'forma', rot: 'Como pagou', tipo: 'sel', ops: () => FORMAS},
     {k: 'quem', rot: 'Quem pagou', tipo: 'texto', padrao: meuNome, lista: () => unicos('despesas', 'Quem pagou')},
+    {k: 'conta', rot: 'Saiu de qual conta', tipo: 'sel', ops: opsConta, padrao: contaPadrao, dica: 'O saldo dessa conta diminui sozinho.'},
   ], salvar: async (v) => {
     const r = FORMS.paguei.alvo;
+    const mexe = v.conta && v.conta !== SEM_CONTA && v.forma !== 'Cartão de crédito' && v.forma !== 'Vale-alimentação';
     await G.alterar('pagar', r._linha, {'Status do pagamento': 'Pago', 'Data do pagamento': paraPlanilha(v.data)});
-    await G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: r.Categoria || 'Outros', 'Descrição': texto(r.Credor + (r['Descrição'] ? ' · ' + r['Descrição'] : '')), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[r.Categoria] || 'Discricionária', 'Observação': 'Conta ' + (r.ID || '')});
+    await G.acrescentar('despesas', {ID: proxId('despesas', 'D'), Data: paraPlanilha(v.data), 'Quem pagou': texto(v.quem), Categoria: r.Categoria || 'Outros', 'Descrição': texto(r.Credor + (r['Descrição'] ? ' · ' + r['Descrição'] : '')), Valor: v.valor, 'Forma de pagamento': v.forma, Tipo: TIPO[r.Categoria] || 'Discricionária', 'Observação': juntaObs('Conta ' + (r.ID || ''), mexe ? 'Saiu de: ' + v.conta : '')});
+    if (mexe) await ajustarSaldo(v.conta, -v.valor, v.data);
   }};
   FORMS.recebi = {tit: 'Registrar recebimento', ico: 'check', campos: [
     {k: 'valor', rot: 'Valor recebido (R$)', tipo: 'valor', obrig: true},
     {k: 'data', rot: 'Data', tipo: 'data', padrao: hoje},
-    {k: 'conta', rot: 'Caiu em qual conta', tipo: 'texto', lista: () => unicos('saldos', 'Conta')},
+    {k: 'conta', rot: 'Caiu em qual conta', tipo: 'sel', ops: opsConta, padrao: contaPadrao, dica: 'O saldo dessa conta aumenta sozinho.'},
   ], salvar: async (v) => {
-    const r = FORMS.recebi.alvo;
+    const r = FORMS.recebi.alvo; const c = v.conta === SEM_CONTA ? '' : v.conta;
     await G.alterar('receber', r._linha, {'Situação': 'Recebido'});
-    await G.acrescentar('receitas', {ID: proxId('receitas', 'R'), 'Data do recebimento': paraPlanilha(v.data), Titular: texto(r.Titular), Origem: texto(r.Origem), Tipo: 'Outros', 'Valor líquido recebido': v.valor, 'Conta de destino': texto(v.conta), 'Situação': 'Recebido'});
+    await G.acrescentar('receitas', {ID: proxId('receitas', 'R'), 'Data do recebimento': paraPlanilha(v.data), Titular: texto(r.Titular), Origem: texto(r.Origem), Tipo: 'Outros', 'Valor líquido recebido': v.valor, 'Conta de destino': texto(c), 'Situação': 'Recebido'});
+    if (c) await ajustarSaldo(c, v.valor, v.data);
   }};
   const tocar = (id) => (r) => editar(id, r);
 
