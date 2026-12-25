@@ -422,19 +422,61 @@
   const tocar = (id) => (r) => editar(id, r);
 
   // ---------- Tabelas com ações ----------
-  dash.draw('t_pagar', (el) => H.tabela(el, 'pagar', (r) => r.Credor && r['Status do pagamento'] !== 'Pago', [
+  // Busca em cima das listas + ações para todas as encontradas de uma vez.
+  const BUSCA = {t_pagar: '', t_receber: '', t_ult: ''};
+  const CAMPOS_BUSCA = {t_pagar: ['Credor', 'Descrição', 'Categoria'], t_receber: ['Origem', 'Titular', 'Observação'], t_ult: ['Descrição', 'Categoria', 'Subcategoria', 'Quem pagou']};
+  const semAc = (x) => String(x == null ? '' : x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const casa = (id, r) => { const q = semAc(BUSCA[id]).trim(); return !q || CAMPOS_BUSCA[id].some((c) => semAc(r[c]).includes(q)); };
+  const DESENHOS = {};
+  const comBusca = (id, tab, filtro, fn) => { DESENHOS[id] = (el) => { fn(el, (r) => filtro(r) && casa(id, r)); massa(id, tab, rows(tab).filter((r) => filtro(r) && casa(id, r))); }; dash.draw(id, DESENHOS[id]); };
+  function massa(id, tab, lista) {
+    const box = document.querySelector('[data-massa="' + id + '"]'); if (!box) return;
+    if (!BUSCA[id].trim() || lista.length < 2) { box.hidden = true; box.replaceChildren(); return; }
+    box.hidden = false;
+    const nome = BUSCA[id].trim();
+    const b1 = mk('button', 'fz-acao'); b1.type = 'button';
+    const b2 = mk('button', 'fz-acao fz-acao-del'); b2.type = 'button'; b2.append(window.IC('lixeira'), document.createTextNode('Apagar todas'));
+    if (tab === 'despesas') { b1.append(window.IC('etiqueta'), document.createTextNode('Mudar categoria')); }
+    else { b1.append(window.IC('lapis'), document.createTextNode('Mudar valor')); }
+    b1.onclick = () => {
+      const form = mk('form', 'fz-form'); form.noValidate = true;
+      const lab = mk('label', 'fz-f'); let inp;
+      if (tab === 'despesas') { inp = mk('select', 'fz-in'); cats().forEach((c) => { const o = mk('option', null, c); o.value = c; inp.appendChild(o); }); lab.append(mk('span', 'fz-f-l', 'Nova categoria para os ' + lista.length + ' gastos'), inp); }
+      else { inp = mk('input', 'fz-in'); inp.inputMode = 'decimal'; inp.placeholder = '0,00'; lab.append(mk('span', 'fz-f-l', 'Novo valor para as ' + lista.length + ' contas de "' + nome + '" (R$)'), inp); }
+      const err = mk('div', 'fz-f-err'); err.hidden = true;
+      const bt = mk('button', 'fz-btn', 'Aplicar em ' + lista.length); bt.type = 'submit';
+      form.append(lab, err, bt);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        let obj;
+        if (tab === 'despesas') obj = {Categoria: inp.value, Tipo: TIPO[inp.value] || 'Discricionária'};
+        else { const v = valor(inp.value); if (Number.isNaN(v) || !inp.value.trim()) { err.textContent = 'Digite o valor.'; err.hidden = false; return; } obj = tab === 'pagar' ? {Valor: v} : {'Valor previsto': v}; }
+        bt.disabled = true; bt.textContent = 'Salvando…';
+        try { await G.alterarVarios(tab, lista.map((r) => [r._linha, obj])); fechar(); aviso(lista.length + ' lançamentos alterados'); await recarregar(); }
+        catch (ex) { bt.disabled = false; bt.textContent = 'Aplicar em ' + lista.length; err.textContent = 'Não salvou: ' + ex.message; err.hidden = false; }
+      });
+      abrirModal('Mudar ' + (tab === 'despesas' ? 'categoria' : 'valor'), [form], tab === 'despesas' ? 'etiqueta' : 'lapis');
+    };
+    b2.onclick = () => confirmar('Apagar ' + lista.length + '?', 'Apagar os ' + lista.length + ' lançamentos encontrados com "' + nome + '"? Não dá para desfazer.', 'Apagar todos', () => G.apagarVarios(tab, lista.map((r) => r._linha)));
+    box.replaceChildren(mk('span', null, lista.length + ' encontrados'), b1, b2);
+  }
+  document.addEventListener('input', (e) => {
+    const inp = e.target.closest && e.target.closest('[data-busca]'); if (!inp) return;
+    const id = inp.getAttribute('data-busca'); BUSCA[id] = inp.value;
+    const el = document.querySelector('[data-draw="' + id + '"]'); if (el && DESENHOS[id]) DESENHOS[id](el);
+  });
+  comBusca('t_pagar', 'pagar', (r) => r.Credor && r['Status do pagamento'] !== 'Pago', (el, filtro) => H.tabela(el, 'pagar', filtro, [
     {k: 'Credor'}, {k: 'Vencimento', f: (v) => dt(v) || 'sem data'}, {k: 'Descrição', cls: 'fz-desc fz-mut'}, {k: 'Valor', f: brl, cls: num}, {k: 'Situação', cls: sit},
   ], {ordem: porVenc, vazio: 'Nenhuma conta em aberto.', toque: tocar('pagar'), acoes: (r) => [
     {txt: 'Paguei', ic: 'check', cls: 'fz-acao-ok', fn: () => { FORMS.paguei.alvo = r; formulario('paguei', {valor: fmtV(r.Valor)}); }},
   ]}));
-  dash.draw('t_receber', (el) => H.tabela(el, 'receber', (r) => r.Origem && r['Situação'] !== 'Recebido', [
+  comBusca('t_receber', 'receber', (r) => r.Origem && r['Situação'] !== 'Recebido', (el, filtro) => H.tabela(el, 'receber', filtro, [
     {k: 'Origem'}, {k: 'Data prevista', f: (v) => dt(v) || 'sem data'}, {k: 'Titular'}, {k: 'Valor previsto', f: brl, cls: num},
   ], {ordem: porPrev, vazio: 'Nada a receber no momento.', toque: tocar('receber'), acoes: (r) => [
     {txt: 'Recebi', ic: 'check', cls: 'fz-acao-ok', fn: () => { FORMS.recebi.alvo = r; formulario('recebi', {valor: fmtV(r['Valor previsto'])}); }},
   ]}));
-  dash.draw('t_ult', (el) => {
-    const p = linha('periodo');
-    H.tabela(el, 'despesas', (r) => p && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= p.inicio && r['Data para análise'] <= p.fim, [
+  comBusca('t_ult', 'despesas', (r) => { const p = linha('periodo'); return p && typeof r['Data para análise'] === 'string' && r['Data para análise'] >= p.inicio && r['Data para análise'] <= p.fim; }, (el, filtro) => {
+    H.tabela(el, 'despesas', filtro, [
       {k: 'Descrição', cls: 'fz-desc'}, {k: 'Data para análise', f: dtc}, {k: 'Categoria', cls: 'fz-mut'}, {k: 'Quem pagou', cls: 'fz-mut'}, {k: 'Valor', f: brl, cls: 'fz-num fz-neg-t'},
     ], {ordem: (a, b) => String(b['Data para análise']).localeCompare(String(a['Data para análise'])) || b._linha - a._linha, max: 500, vazio: 'Nenhum gasto no período.', toque: tocar('despesas')});
   });

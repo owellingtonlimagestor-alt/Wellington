@@ -665,3 +665,10 @@ body, .fz, .fz-modal-c, .fz-toast, .fz-tela, .fz-tour { font-family: "Manrope", 
 
 .fz-m-pe { position: sticky; top: -18px; z-index: 2; background: #121A2B; padding: 8px 0 10px; margin: 4px 0 6px; box-shadow: 0 8px 12px -8px rgba(0,0,0,.6); }
 .fz-m-pe .fz-btn { width: 100%; }
+
+.fz-busca { margin: 2px 0 10px; }
+.fz-massa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: -2px 0 10px; font-size: 13px; color: var(--mut); }
+.fz-massa span { flex: 1 1 auto; }
+.fz-massa span { flex-basis: 100%; }
+.fz-massa .fz-acao { flex: 1 1 0; justify-content: center; min-height: 42px; border: 1px solid #2A3A58; border-radius: 10px; background: #172238; color: #E2E8F0; font-weight: 600; }
+.fz-massa .fz-acao-del { color: #FB7185; border-color: rgba(244,63,94,.35); background: none; }
