@@ -45,10 +45,11 @@
   const contaPadrao = () => contasBanco()[0] || SEM_CONTA;
   const achaConta = (nome) => rows('saldos').find((r) => String(r.Conta || '').trim().toLowerCase() === String(nome || '').trim().toLowerCase());
   // Soma (ou subtrai) no saldo da conta, se o movimento é do dia do saldo em diante (senão o saldo informado já contava com ele).
+  let avisoSaldo = '';
   async function ajustarSaldo(conta, delta, dataMov) {
     const r = achaConta(conta); if (!r || !delta) return false;
     const dSaldo = typeof r['Data do saldo'] === 'string' ? r['Data do saldo'] : '';
-    if (dataMov && dSaldo && dataMov < dSaldo) return false;
+    if (dataMov && dSaldo && dataMov < dSaldo) { avisoSaldo = 'O saldo do ' + r.Conta + ' não mudou: a data é anterior à última atualização do saldo (' + dSaldo.split('-').reverse().join('/') + ').'; return false; }
     const novo = Math.round(((typeof r.Saldo === 'number' ? r.Saldo : 0) + delta) * 100) / 100;
     await G.alterar('saldos', r._linha, {Saldo: novo});
     r.Saldo = novo; return true;
@@ -379,7 +380,7 @@
           }
         } else await F.salvar(v);
         if (v.quem && !ed) { try { localStorage.setItem('pf-nome', String(v.quem).trim()); } catch (x) {} }
-        fechar(); aviso(ed ? (todas && todas.checked ? (irmaos.length + 1) + ' lançamentos alterados' : 'Alteração salva') : 'Salvo na sua planilha'); await recarregar();
+        fechar(); if (avisoSaldo) { aviso(avisoSaldo); avisoSaldo = ''; } else aviso(ed ? (todas && todas.checked ? (irmaos.length + 1) + ' lançamentos alterados' : 'Alteração salva') : 'Salvo na sua planilha'); await recarregar();
       } catch (ex) { bt.disabled = false; bt.textContent = ed ? 'Salvar alteração' : 'Salvar'; err.textContent = 'Não salvou: ' + ex.message; err.hidden = false; if (ex.sessao) telaLogin(); }
     });
     abrirModal(ed ? 'Editar' : F.tit, [form], F.ico);
